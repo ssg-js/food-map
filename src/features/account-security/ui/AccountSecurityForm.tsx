@@ -1,6 +1,6 @@
 "use client";
-import { ServicePolicyLinks } from "@/features/legal/components/ServicePolicy";
-import { notifySessionChanged } from "@/features/auth/model/session-change";
+import { ServicePolicyLinks } from "@/shared/ui/ServicePolicyLinks";
+import { notifySessionChanged } from "@/shared/lib/session-change";
 import { useState, useEffect } from "react";
 import { createAccountApi } from "@food-map/registration";
 const api = createAccountApi();

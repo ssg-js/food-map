@@ -1,5 +1,5 @@
 "use client";
-import { notifySessionChanged } from "@/features/auth/model/session-change";
+import { notifySessionChanged } from "@/shared/lib/session-change";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 type Usage = {

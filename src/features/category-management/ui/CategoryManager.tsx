@@ -7,9 +7,9 @@ import {
   type Category,
   type EditableCategoryKind,
 } from "@food-map/registration";
-import { CatalogShell } from "./CatalogShell";
-import { ConfirmDialog } from "./ConfirmDialog";
-import { OperatorAccess } from "./OperatorAccess";
+import { CatalogShell } from "@/shared/ui/CatalogShell";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
+import { OperatorAccess } from "@/features/operator-access";
 const api = createCatalogApi();
 export function CategoryManager({ ownerId }: { ownerId: string }) {
   const client = useQueryClient(),

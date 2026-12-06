@@ -1,9 +1,9 @@
-import { OperatorAccess } from "@/features/catalog/components/OperatorAccess";
+import { OperatorAccess } from "@/features/operator-access";
 import { RegistrationWorkspace } from "./RegistrationWorkspace";
 import Link from "next/link";
 
 import { Icon } from "@/shared/ui/icon";
-import { InstallAppButton } from "@/features/pwa/components/InstallAppButton";
+import { InstallAppButton } from "@/features/pwa";
 export function RegistrationScreen({ ownerId }: { ownerId: string }) {
   return (
     <div className="food-map-app">

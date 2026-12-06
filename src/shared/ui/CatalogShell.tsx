@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ServicePolicyLinks } from "@/features/legal/components/ServicePolicy";
+import { ServicePolicyLinks } from "@/shared/ui/ServicePolicyLinks";
 export function CatalogShell({
   title,
   children,

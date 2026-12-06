@@ -1,5 +1,5 @@
 "use client";
-import { notifySessionChanged } from "@/features/auth/model/session-change";
+import { notifySessionChanged } from "@/shared/lib/session-change";
 import { personalQueryKeys } from "@food-map/registration";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

@@ -1,6 +1,6 @@
 "use client";
 
-import { SessionGuard } from "@/features/auth/SessionGuard";
+import { SessionGuard } from "@/features/session-guard";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 

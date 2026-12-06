@@ -1,5 +1,5 @@
 import { requirePageUser } from "@/shared/lib/personal-access";
-import { AccountSecurityForm } from "@/features/auth/AccountSecurityForm";
+import { AccountSecurityForm } from "@/features/account-security";
 export const metadata = {
   title: "계정 보안 · 맛집지도",
   robots: { index: false, follow: false },

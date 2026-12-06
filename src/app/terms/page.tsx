@@ -1,4 +1,4 @@
-import { ServicePolicy } from "@/features/legal/components/ServicePolicy";
+import { ServicePolicy } from "@/features/service-policy";
 export const metadata = { title: "서비스 이용 안내 · 맛집지도" };
 export default function TermsPage() {
   return (
