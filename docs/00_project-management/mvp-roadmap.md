@@ -242,46 +242,111 @@ Done
 
 # Status
 
-Done
+Superseded
+
+MVP 7에서 `Restaurant`가 좌표를 저장하지 않는 모델로 바뀌면서 bounds 조회와 `/api/restaurant-categories`는 제거되었다. 저장된 맛집을 지도에 표시하려면 좌표 캐시 전략을 먼저 정해야 한다.
 
 ---
 
-# MVP 6 - Place Search Integration
+# MVP 6 - Place Search Validation
 
 # Goal
 
-Google Places API를 서버 Route Handler 뒤에 두고, 사용자가 실제 장소 후보를 검색해 우리 서비스의 맛집 데이터로 저장할 수 있는 기반을 만든다.
+Google Places Text Search (New)를 서버 Route Handler 뒤에서 호출하고, 앱 전용 DTO로 정규화되는지 검증한다.
 
 # Scope
 
-- Places API 호출용 서버 Route Handler 설계
-- `/api/place-search` 장소 후보 검색 endpoint 추가
-- `/api/places/:placeId` 장소 상세 조회 endpoint 추가
+- Places API 호출용 서버 Route Handler 추가
+- `/api/places/search?q=` 장소 후보 검색 endpoint 추가
 - Google Places 응답을 앱 전용 DTO로 정규화
-- 사용자가 선택한 장소를 `Restaurant`로 저장하는 흐름 설계
-- API key, 비용, rate limit, 캐싱 정책 문서화
+- 서버 전용 `GOOGLE_PLACES_API_KEY`, `GOOGLE_PLACES_ENABLED` 사용
+- 최소 FieldMask로 `placeId`, `name`, `address`만 반환
+- Places disabled, 빈 검색어, Google API 오류 처리
 
 # Out of Scope
 
+- Restaurant INSERT
+- Prisma schema 변경
+- `placeId` DB 저장
+- Place Details API
+- Autocomplete
+- 검색 UI 완성
 - Google Places 데이터 대량 수집
 - 자동 동기화 batch
-- 사용자 인증 기반 소유권 관리
+- DB 기반 rate limiter
+- Redis
 - 리뷰
 - 즐겨찾기
-- 사진 저장 정책 확정
+- 사진
+- 캐싱
 
 # Done Criteria
 
 - 클라이언트는 Places API를 직접 호출하지 않는다.
-- 서버가 Google Places 후보 검색을 호출하고 정규화된 응답을 반환한다.
-- 저장 가능한 데이터와 저장하지 않을 데이터를 문서화한다.
-- Google Maps Platform API key 제한과 비용 관리 정책을 문서화한다.
+- 서버가 Google Places Text Search (New)를 호출하고 정규화된 응답을 반환한다.
+- 반환 DTO는 `placeId`, `name`, `address`만 포함한다.
+- Google 원본 응답 구조와 API key가 클라이언트에 노출되지 않는다.
+- `GOOGLE_PLACES_ENABLED=false`이면 Google API를 호출하지 않는다.
 - `npm run lint`, `npx tsc --noEmit`, `npm run build`가 통과한다.
 
 # Branch
 
-`feature/place-search-integration`
+`feature/places-search-validation`
 
 # Status
 
-Planned
+Done
+
+---
+
+# MVP 7 - Place Registration & Categories
+
+# Goal
+
+검색한 Google 장소를 우리 서비스의 맛집으로 등록하고, 우리가 관리하는 복수 카테고리를 연결한다.
+
+# Scope
+
+- `Restaurant`를 `googlePlaceId`만 저장하는 최소 모델로 변경
+- `Category`, `RestaurantCategory` 모델 추가
+- `GET /api/categories`, `POST /api/categories` 추가
+- `POST /api/restaurants` 등록 endpoint 추가
+- 저장 transaction과 중복 방지 처리
+- 검색 → 후보 선택 → 카테고리 선택/생성 → 저장 UI 연결
+
+# Out of Scope
+
+- 위도/경도 영구 저장
+- `GooglePlaceCache` 구현
+- Place Details API
+- 지도에 저장된 맛집 표시
+- 사용자 인증
+- 즐겨찾기, 리뷰, 사진
+- Redis, DB 기반 rate limiter
+
+# Done Criteria
+
+- `Restaurant`는 Google 장소 상세 정보를 저장하지 않는다.
+- 같은 `googlePlaceId`로 맛집이 중복 생성되지 않는다.
+- 전달한 `categoryIds`가 맛집의 최종 카테고리 집합이 된다.
+- 중복 카테고리 이름 생성이 차단된다.
+- `npm run lint`, `npx tsc --noEmit`, `npm run build`가 통과한다.
+
+# Branch
+
+`feature/place-registration-categories`
+
+# Status
+
+Done
+
+
+## 후속 제품 기능 · 2026-11-12 Done
+
+- 관리자 실서버 로그인/사용량 확인과 오류 수정.
+- 저장 목록·선택 장소 지도·음식/목적 필터.
+- 맛집 수정/삭제와 동시 수정 충돌 처리.
+- 앱 내부 지도 핀·저장 목록·관리.
+- 카테고리 이름/분류 수정, 미분류 정리, 맛집을 보존하는 삭제.
+
+검증과 실제 기기 실행 한계: `2026-11-12-product-handoff.md` 참고.

@@ -34,6 +34,7 @@ interface GoogleMarkerEntry {
 export class GoogleMapProvider implements IMapProvider {
   private googleMaps: GoogleMapsApi | null = null;
   private map: GoogleMap | null = null;
+  private initializationVersion = 0;
   private center: Coordinate = { latitude: 37.5665, longitude: 126.978 };
   private zoom = 13;
   private markers: Map<string, GoogleMarkerEntry> = new Map();
@@ -42,6 +43,7 @@ export class GoogleMapProvider implements IMapProvider {
     center_changed: new Set(),
     zoom_changed: new Set(),
     idle: new Set(),
+    bounds_changed: new Set(),
     click: new Set(),
     marker_click: new Set(),
   };
@@ -50,7 +52,10 @@ export class GoogleMapProvider implements IMapProvider {
     container: HTMLElement,
     options: MapInitOptions,
   ): Promise<void> {
-    this.googleMaps = await loadGoogleMaps();
+    const version = ++this.initializationVersion;
+    const googleMaps = await loadGoogleMaps();
+    if (version !== this.initializationVersion) return;
+    this.googleMaps = googleMaps;
     this.center = options.center;
     this.zoom = options.zoom;
 
@@ -61,12 +66,14 @@ export class GoogleMapProvider implements IMapProvider {
       maxZoom: options.maxZoom,
       clickableIcons: false,
       disableDefaultUI: true,
+      gestureHandling: "greedy",
     });
 
     this.bindMapEvents();
   }
 
   destroy(): void {
+    this.initializationVersion++;
     this.clearMarkers();
 
     for (const listener of this.mapListeners) {
@@ -117,6 +124,18 @@ export class GoogleMapProvider implements IMapProvider {
     this.map?.panTo(toGoogleLatLng(center));
   }
 
+  fitPoints(points: Coordinate[]): void {
+    if (points.length < 2) return;
+    this.map?.fitBounds?.(
+      {
+        north: Math.max(...points.map((p) => p.latitude)),
+        south: Math.min(...points.map((p) => p.latitude)),
+        east: Math.max(...points.map((p) => p.longitude)),
+        west: Math.min(...points.map((p) => p.longitude)),
+      },
+      48,
+    );
+  }
   addMarker(marker: Marker): void {
     if (!this.map || !this.googleMaps) return;
 
@@ -128,6 +147,11 @@ export class GoogleMapProvider implements IMapProvider {
 
     const listeners = [
       googleMarker.addListener("click", () => {
+        if (
+          marker.kind === "user-location" ||
+          marker.kind === "user-location-halo"
+        )
+          return;
         this.emit("marker_click", {
           markerId: marker.id,
           coordinate: marker.coordinate,
@@ -155,6 +179,24 @@ export class GoogleMapProvider implements IMapProvider {
     markerEntry.googleMarker.setTitle(marker.title ?? "");
   }
 
+  highlightMarker(id: string | null): void {
+    for (const [key, entry] of this.markers) {
+      const location = entry.marker.kind === "user-location";
+      const halo = entry.marker.kind === "user-location-halo";
+      const active = !location && !halo && key === id;
+      entry.googleMarker.setIcon?.({
+        path: 0,
+        scale: halo ? 17 : location ? 7 : active ? 10.8 : 9,
+        fillColor: active ? "#1b64da" : "#3182f6",
+        fillOpacity: halo ? 0.16 : 1,
+        strokeColor: "#ffffff",
+        strokeWeight: halo ? 0 : location ? 3 : 2,
+      });
+      entry.googleMarker.setZIndex?.(
+        location ? 200 : halo ? 199 : active ? 100 : 1,
+      );
+    }
+  }
   removeMarker(markerId: string): void {
     const markerEntry = this.markers.get(markerId);
 
@@ -200,6 +242,10 @@ export class GoogleMapProvider implements IMapProvider {
         this.zoom = zoom;
         this.emit("zoom_changed", zoom);
       }),
+      this.googleMaps.event.addListener(this.map, "bounds_changed", () => {
+        const bounds = this.getBounds();
+        if (bounds) this.emit("bounds_changed", bounds);
+      }),
       this.googleMaps.event.addListener(this.map, "idle", () => {
         const bounds = this.getBounds();
         if (!bounds) return;
@@ -216,7 +262,10 @@ export class GoogleMapProvider implements IMapProvider {
     ];
   }
 
-  private emit<T extends MapEvent>(event: T, payload: MapEventPayload[T]): void {
+  private emit<T extends MapEvent>(
+    event: T,
+    payload: MapEventPayload[T],
+  ): void {
     for (const handler of this.handlers[event]) {
       handler(payload);
     }
