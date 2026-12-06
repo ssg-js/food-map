@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/shared/lib/prisma";
-import { AccountForm } from "@/features/auth/AccountForm";
+import { AccountForm } from "@/features/account-access";
 export const dynamic = "force-dynamic";
 export default async function Setup() {
   if (

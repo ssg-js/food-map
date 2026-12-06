@@ -1,5 +1,5 @@
 import { requirePageUser } from "@/shared/lib/personal-access";
-import { SearchMapBridge } from "@/features/map/components/SearchMapBridge";
+import { SearchMapBridge } from "@/features/map";
 export const metadata = {
   title: "지도 범위 검색",
   robots: { index: false, follow: false },

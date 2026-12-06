@@ -58,8 +58,8 @@ src/
 
 **폴더 이름만 보고 어떤 기능의 코드가 어디 있는지 알 수 있어야 한다.** 새 코드는 반드시 이 규칙을 따르고, 기존 코드를 수정할 때도 이 방향으로 맞춘다.
 
-1. **한 폴더에는 한 기능만 둔다.** `src/features/{feature-name}/`은 사용자가 하는 행동 하나를 나타낸다(예: `save-restaurant`, `manage-categories`, `recover-account`). 성격이 다른 기능을 `catalog`, `common` 같은 넓은 이름으로 묶지 않는다.
-2. **이름은 kebab-case 동사-명사로 짓는다.** 같은 기능의 문서는 같은 이름(`docs/features/{feature-name}.md`)을 쓴다. 웹과 앱(`apps/mobile/src/features/`)에 같은 기능이 있으면 이름도 같게 한다.
+1. **한 폴더에는 한 기능만 둔다.** `src/features/{feature-name}/`은 사용자가 쓰는 기능 하나를 나타낸다(예: `place-registration`, `saved-restaurants`, `category-management`, `account-security`). 성격이 다른 기능을 `catalog`, `common` 같은 넓은 이름으로 묶지 않는다. 여러 기능이 함께 쓰는 UI나 유틸은 `shared/`로 옮긴다.
+2. **이름은 무슨 기능인지 드러나는 kebab-case로 짓는다.** 새 기능 문서는 같은 이름(`docs/features/{feature-name}.md`)을 쓴다. 웹과 앱(`apps/mobile/src/features/`)에 같은 기능이 있으면 이름도 같게 한다.
 3. **내부 구조를 통일한다.** 필요한 것만 만든다.
    - `ui/` 컴포넌트
    - `model/` 상태, 타입, query key, 순수 로직
@@ -69,7 +69,7 @@ src/
    - `index.ts` 외부에 공개하는 API
 
    폴더 루트에 구현 파일을 흩어 두지 않는다.
-4. **다른 계층은 `index.ts`로만 가져다 쓴다.** 내부 파일 경로를 직접 import하지 않는다.
+4. **다른 계층은 `index.ts`로만 가져다 쓴다.** 내부 파일 경로를 직접 import하지 않는다(`@/features/saved-restaurants` ○, `@/features/saved-restaurants/ui/SavedRestaurants` ×). `index.ts` 첫 줄에는 이 기능이 무엇인지와 관련 문서 경로를 한 줄 주석으로 적는다.
 5. **빈 폴더를 만들지 않는다.** 구현이 생길 때 폴더를 만들고, 기능이 사라지면 폴더도 지운다(파일 삭제는 승인 필요).
 6. **기능 문서에 코드 위치를 적는다.** `docs/features/{feature-name}.md`의 `# Implementation`에 이 기능을 구성하는 폴더와 API 경로(`src/features/…`, `src/app/api/…`, `apps/mobile/src/features/…`)를 나열한다.
 7. **기존 구조를 이 규칙으로 옮기는 리팩터링은 범위를 제안하고 승인받은 뒤에 진행한다.** 한 번에 하나의 기능씩 옮긴다.

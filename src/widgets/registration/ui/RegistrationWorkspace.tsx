@@ -1,7 +1,7 @@
 "use client";
 import { createRegistrationApi, useRegistration } from "@food-map/registration";
-import { SelectedPlaceMap } from "@/features/map/components/SelectedPlaceMap";
-import { PlaceRegistrationPanel } from "@/features/place-registration/components/PlaceRegistrationPanel";
+import { SelectedPlaceMap } from "@/features/map";
+import { PlaceRegistrationPanel } from "@/features/place-registration";
 const api = createRegistrationApi();
 export function RegistrationWorkspace({
   ownerId,

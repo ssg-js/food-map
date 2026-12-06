@@ -1,5 +1,5 @@
 import { requirePageUser } from "@/shared/lib/personal-access";
-import { CategoryManager } from "@/features/catalog/components/CategoryManager";
+import { CategoryManager } from "@/features/category-management";
 export const metadata = { title: "카테고리 관리 · 맛집지도" };
 export default async function CategoriesPage() {
   const user = await requirePageUser();

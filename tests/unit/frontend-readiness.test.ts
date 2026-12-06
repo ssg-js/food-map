@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resolveApiOrigin } from "../../apps/mobile/src/shared/api-origin";
 import { createAccountApi } from "../../packages/registration/src/account-api";
-import { notifySessionChanged } from "../../src/features/auth/model/session-change";
+import { notifySessionChanged } from "../../src/shared/lib/session-change";
 
 test("release API origin rejects missing and public HTTP endpoints while preserving local development", () => {
   assert.throws(

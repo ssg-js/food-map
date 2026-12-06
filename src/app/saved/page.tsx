@@ -1,5 +1,5 @@
 import { requirePageUser } from "@/shared/lib/personal-access";
-import { SavedRestaurants } from "@/features/catalog/components/SavedRestaurants";
+import { SavedRestaurants } from "@/features/saved-restaurants";
 export const metadata = { title: "저장한 맛집 · 맛집지도" };
 export default async function SavedPage() {
   const user = await requirePageUser();

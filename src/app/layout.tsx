@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Providers } from "./providers";
-import { PwaRuntime } from "@/features/pwa/components/PwaRuntime";
+import { PwaRuntime } from "@/features/pwa";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "맛집지도 · 발견한 맛집을 카테고리로",

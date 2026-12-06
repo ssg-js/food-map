@@ -13,10 +13,10 @@ import {
   type Category,
   type Place,
 } from "@food-map/registration";
-import { CatalogShell } from "./CatalogShell";
-import { OperatorAccess } from "./OperatorAccess";
-import { ConfirmDialog } from "./ConfirmDialog";
-import { SelectedPlaceMap } from "@/features/map/components/SelectedPlaceMap";
+import { CatalogShell } from "@/shared/ui/CatalogShell";
+import { OperatorAccess } from "@/features/operator-access";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
+import { SelectedPlaceMap } from "@/features/map";
 const api = createCatalogApi();
 function PlaceCard({
   item,

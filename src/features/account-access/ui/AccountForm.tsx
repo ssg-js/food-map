@@ -1,5 +1,5 @@
 "use client";
-import { ServicePolicyLinks } from "@/features/legal/components/ServicePolicy";
+import { ServicePolicyLinks } from "@/shared/ui/ServicePolicyLinks";
 import { useState } from "react";
 export function AccountForm({ setup = false }: { setup?: boolean }) {
   const [error, setError] = useState(""),
