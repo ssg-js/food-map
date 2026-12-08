@@ -125,7 +125,7 @@ export function PlaceRegistrationPanel({
         className="search-results"
         aria-busy={flow.search.isFetching}
       >
-        {!flow.submittedQuery && (
+        {!flow.resultsVisible && (
           <div className="empty-state">
             <span className="empty-icon">
               <Icon name="pin" width={30} height={30} />
@@ -135,6 +135,8 @@ export function PlaceRegistrationPanel({
               장소를 검색하고 카테고리를 붙여보세요.
               <br />
               검색 결과에서 이름과 주소를 확인할 수 있어요.
+              <br />
+              지도에서 가게 아이콘이나 건물을 눌러도 주변 음식점을 찾아요.
             </p>
           </div>
         )}
@@ -144,7 +146,7 @@ export function PlaceRegistrationPanel({
             장소를 찾고 있어요
           </div>
         )}
-        {flow.submittedQuery && flow.search.isError && (
+        {flow.resultsVisible && flow.search.isError && (
           <ErrorMessage
             message={flow.search.error.message}
             onRetry={() => {
@@ -152,21 +154,30 @@ export function PlaceRegistrationPanel({
             }}
           />
         )}
-        {flow.submittedQuery &&
+        {flow.resultsVisible &&
           flow.search.isSuccess &&
           !flow.search.isFetching && (
             <>
               <div className="section-heading">
                 <h2>
-                  검색 결과 <span>{flow.search.data.length}곳</span>
+                  {flow.resultLabel} <span>{flow.search.data.length}곳</span>
                 </h2>
                 <span className="small-muted">장소를 선택해주세요</span>
               </div>
               {flow.search.data.length === 0 ? (
                 <div className="empty-state compact" role="status">
                   <Icon name="search" width={28} height={28} />
-                  <h3>일치하는 장소가 없어요</h3>
-                  <p>상호명·지역·음식 종류·대표 메뉴로 검색해보세요.</p>
+                  {flow.resultSource === "pick" ? (
+                    <>
+                      <h3>이 위치 주변에 음식점이 없어요</h3>
+                      <p>가게 아이콘이나 건물을 조금 더 정확히 눌러보세요.</p>
+                    </>
+                  ) : (
+                    <>
+                      <h3>일치하는 장소가 없어요</h3>
+                      <p>상호명·지역·음식 종류·대표 메뉴로 검색해보세요.</p>
+                    </>
+                  )}
                 </div>
               ) : (
                 <ul className="candidate-list">

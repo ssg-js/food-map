@@ -25,6 +25,8 @@ export type MapEvent =
 
 export interface MapClickEvent {
   coordinate: Coordinate;
+  /** 가게 아이콘(POI)을 눌렀을 때의 Google Place ID */
+  placeId?: string;
 }
 
 export interface MarkerClickEvent {

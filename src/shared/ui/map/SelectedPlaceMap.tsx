@@ -1,5 +1,9 @@
 "use client";
-import type { Place, MapViewport } from "@food-map/registration";
+import type {
+  MapPickTarget,
+  MapViewport,
+  Place,
+} from "@food-map/registration";
 import { GooglePointMap } from "./GooglePointMap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 export function SelectedPlaceMap({
@@ -7,6 +11,7 @@ export function SelectedPlaceMap({
   selectedPlace,
   points,
   onSelect,
+  onPick,
   mode = "mock",
   searchMode = false,
   onViewportChange,
@@ -22,6 +27,8 @@ export function SelectedPlaceMap({
   onHover?: (id: string | null) => void;
   points?: Place[];
   onSelect?: (p: Place) => void;
+  /** 지도에서 위치를 골랐을 때. 등록 화면(searchMode)에서만 쓴다. */
+  onPick?: (target: MapPickTarget) => void;
   mode?: "mock" | "live";
   selectedPlace?: Place | null;
 }) {
@@ -170,6 +177,17 @@ export function SelectedPlaceMap({
               onSelect?.(p);
             }
           }}
+          onPick={
+            searchMode && onPick
+              ? (target) => {
+                  placeChosen.current = true;
+                  requestVersion.current++;
+                  setLocating(false);
+                  setMessage("");
+                  onPick(target);
+                }
+              : undefined
+          }
           latitude={center.latitude}
           longitude={center.longitude}
           title={name ?? "선택 장소"}

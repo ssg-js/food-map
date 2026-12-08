@@ -1,3 +1,4 @@
+import { validPickTarget, type MapPickTarget } from "./map-pick";
 import type { MapViewport } from "./viewport";
 import { sessionHeaders } from "./session";
 export interface Place {
@@ -140,6 +141,20 @@ export function createRegistrationApi(
       );
       if (!Array.isArray(body) || !body.every(isPlace))
         throw new Error("장소 검색 응답을 확인하지 못했어요.");
+      return body;
+    },
+    /** 지도에서 누른 위치 반경의 음식점. 서버가 외부 API 사용량을 예약한 뒤 조회한다. */
+    async nearby(target: MapPickTarget): Promise<Place[]> {
+      if (!validPickTarget(target))
+        throw new Error("지도에서 고른 위치를 확인하지 못했어요.");
+      const body = await request(
+        `/api/places/nearby?${new URLSearchParams({
+          lat: String(target.coordinate.latitude),
+          lng: String(target.coordinate.longitude),
+        })}`,
+      );
+      if (!Array.isArray(body) || !body.every(isPlace))
+        throw new Error("주변 장소 응답을 확인하지 못했어요.");
       return body;
     },
     async categories(): Promise<Category[]> {

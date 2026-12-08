@@ -25,6 +25,7 @@ export function RegistrationWorkspace({
           selectedPlace={flow.selectedPlace}
           points={flow.search.data || []}
           onSelect={flow.selectPlace}
+          onPick={flow.pickOnMap}
           onViewportChange={flow.setViewport}
           activeId={flow.hoveredId ?? flow.selectedPlace?.placeId}
           onHover={flow.setHoveredId}

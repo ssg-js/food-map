@@ -71,6 +71,7 @@ export function SearchMapBridge({ mode }: { mode: "mock" | "live" }) {
         fitToPoints={false}
         onViewportChange={bounds}
         onSelect={(id) => emit({ type: "select", id })}
+        onPick={(target) => emit({ type: "pick", target })}
         onHover={(id) => emit({ type: "hover", id })}
       />
     </main>

@@ -1,7 +1,9 @@
 import {
   mockPlaces,
   asGooglePlace,
+  distanceMeters,
   inViewport,
+  validCoordinate,
   validViewport,
 } from "@food-map/registration";
 export type ExternalMode = "mock" | "live";
@@ -55,6 +57,27 @@ export const mockGoogleFetch: typeof fetch = async (input, init) => {
         ),
     );
     return Response.json({ places: places.map(asGooglePlace) });
+  }
+  if (url.pathname.endsWith(":searchNearby")) {
+    const body = JSON.parse(String(init?.body ?? "{}"));
+    const circle = body.locationRestriction?.circle;
+    const radius = Number(circle?.radius);
+    if (!validCoordinate(circle?.center) || !(radius > 0))
+      return Response.json(
+        { error: { status: "INVALID_ARGUMENT" } },
+        { status: 400 },
+      );
+    const nearby = mockPlaces
+      .flatMap((p) =>
+        p.location
+          ? [{ p, distance: distanceMeters(circle.center, p.location) }]
+          : [],
+      )
+      .filter(({ distance }) => distance <= radius)
+      .sort((a, b) => a.distance - b.distance)
+      .map(({ p }) => asGooglePlace(p));
+    // 실제 API처럼 결과가 없으면 places 필드를 생략한다.
+    return Response.json(nearby.length ? { places: nearby } : {});
   }
   const id = decodeURIComponent(url.pathname.split("/").pop() ?? "");
   const place = mockPlaces.find((p) => p.placeId === id);

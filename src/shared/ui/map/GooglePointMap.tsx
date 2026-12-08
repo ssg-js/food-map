@@ -2,7 +2,11 @@
 import { useEffect, useRef, useState } from "react";
 import { MockPointMap } from "./MockPointMap";
 import type { Marker } from "@/shared/lib/map";
-import type { MapCoordinate, MapViewport } from "@food-map/registration";
+import type {
+  MapCoordinate,
+  MapPickTarget,
+  MapViewport,
+} from "@food-map/registration";
 import { GoogleMapProvider } from "@/shared/lib/map";
 export type MapPoint = {
   id: string;
@@ -24,6 +28,8 @@ export type PointProps = {
   centerRevision?: number;
   points?: MapPoint[];
   onSelect?: (id: string) => void;
+  /** 지도 빈 곳·건물·가게 아이콘을 눌렀을 때. 핀을 누른 경우는 onSelect로 간다. */
+  onPick?: (target: MapPickTarget) => void;
 };
 function LivePointMap({
   latitude,
@@ -31,6 +37,7 @@ function LivePointMap({
   title,
   points,
   onSelect,
+  onPick,
   showMarker = true,
   userLocation,
   centerRevision,
@@ -155,6 +162,18 @@ function LivePointMap({
     map.on("marker_click", click);
     return () => map.off("marker_click", click);
   }, [ready, onSelect]);
+  useEffect(() => {
+    const map = provider.current;
+    if (!ready || !map || !onPick) return;
+    const pick = (e: { coordinate: MapCoordinate; placeId?: string }) =>
+      onPick(
+        e.placeId
+          ? { coordinate: e.coordinate, placeId: e.placeId }
+          : { coordinate: e.coordinate },
+      );
+    map.on("click", pick);
+    return () => map.off("click", pick);
+  }, [ready, onPick]);
   return (
     <div
       role="region"
