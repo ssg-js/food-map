@@ -51,6 +51,8 @@ npm run mobile:typecheck
 npm run mobile:export # iOS/Android 번들 생성; IPA/APK나 실기기 검증 아님
 ```
 
+PR과 main push마다 GitHub Actions(`.github/workflows/ci.yml`)가 웹 lint·typecheck·test·build와 앱 lint·typecheck를 실행합니다.
+
 실제 인증·소유권·동시 한도 테스트는 **로컬의 분리 DB 스키마**로 수행합니다. 외부 Google만 mock으로 바꿉니다. 운영 DB로 테스트하지 마세요.
 
 ```bash
