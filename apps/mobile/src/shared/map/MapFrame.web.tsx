@@ -4,7 +4,7 @@ import {
   type SearchMapEvent,
   type SearchMapState,
 } from "@food-map/registration";
-import { apiBaseUrl } from "../../shared/api";
+import { apiBaseUrl } from "../api";
 export function MapFrame({
   state,
   onEvent,

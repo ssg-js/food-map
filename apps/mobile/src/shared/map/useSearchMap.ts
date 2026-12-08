@@ -4,7 +4,7 @@ import {
   type SearchMapEvent,
   type SearchMapState,
 } from "@food-map/registration";
-import { useCurrentLocation } from "../../features/location/useCurrentLocation";
+import { useCurrentLocation } from "../useCurrentLocation";
 export function useSearchMap(flow: RegistrationController) {
   const [center, setCenter] = useState({
       latitude: 37.5665,

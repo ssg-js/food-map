@@ -1,9 +1,9 @@
-import { ServicePolicyLinks } from "../legal/ServicePolicyLinks";
+import { ServicePolicyLinks } from "../../../shared/ServicePolicyLinks";
 import { router } from "expo-router";
 import { View, Text } from "react-native";
 import { useState } from "react";
-import { usePersonalAuth } from "../auth/AuthGate";
-import { ActionButton, Feedback } from "../../shared/ui";
+import { usePersonalAuth } from "../../../shared/session";
+import { ActionButton, Feedback } from "../../../shared/ui";
 export function OperatorAccess() {
   const { logout } = usePersonalAuth(),
     [error, setError] = useState("");

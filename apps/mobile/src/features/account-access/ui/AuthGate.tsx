@@ -1,8 +1,6 @@
-import { ServicePolicyLinks } from "../legal/ServicePolicyLinks";
-import { AccountTools } from "./AccountTools";
+import { ServicePolicyLinks } from "../../../shared/ServicePolicyLinks";
+import { PersonalAuthContext } from "../../../shared/session";
 import {
-  createContext,
-  useContext,
   useRef,
   useEffect,
   useState,
@@ -19,14 +17,8 @@ import {
 import * as SecureStore from "expo-secure-store";
 import { useQueryClient } from "@tanstack/react-query";
 import { setSessionToken } from "@food-map/registration";
-import { catalogApi as api } from "../catalog/api";
-import { ActionButton, Feedback } from "../../shared/ui";
-const Context = createContext({
-  ownerId: "",
-  logout: async () => {},
-  clearSession: async () => {},
-});
-export const usePersonalAuth = () => useContext(Context);
+import { catalogApi as api } from "../../../shared/catalog-api";
+import { ActionButton, Feedback } from "../../../shared/ui";
 // Web preview uses session memory only; native persists in encrypted platform storage.
 const readToken = () =>
   Platform.OS === "web"
@@ -38,7 +30,14 @@ const storeToken = (token: string) =>
     : token
       ? SecureStore.setItemAsync("food-map-session", token)
       : SecureStore.deleteItemAsync("food-map-session");
-export function AuthGate({ children }: { children: ReactNode }) {
+export function AuthGate({
+  children,
+  renderRecovery,
+}: {
+  children: ReactNode;
+  /** 로그인 전 계정 복구 화면. 복구 기능은 account-security가 제공한다. */
+  renderRecovery: (onClose: () => void) => ReactNode;
+}) {
   const c = useQueryClient(),
     [ready, setReady] = useState(false),
     [recover, setRecover] = useState(false),
@@ -114,7 +113,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </View>
     );
   if (!user && recover)
-    return <AccountTools recover onClose={() => setRecover(false)} />;
+    return renderRecovery(() => setRecover(false));
   if (!user)
     return (
       <ScrollView
@@ -206,7 +205,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
       </ScrollView>
     );
   return (
-    <Context.Provider
+    <PersonalAuthContext.Provider
       key={user.id}
       value={{
         ownerId: user.id,
@@ -221,6 +220,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-    </Context.Provider>
+    </PersonalAuthContext.Provider>
   );
 }

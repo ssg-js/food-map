@@ -18,17 +18,17 @@ import {
   useMutation,
 } from "@tanstack/react-query";
 import { personalQueryKeys } from "@food-map/registration";
-import { usePersonalAuth } from "../auth/AuthGate";
+import { usePersonalAuth } from "../../shared/session";
 import type {
   Restaurant,
   Category,
   Place,
   EditableCategoryKind,
 } from "@food-map/registration";
-import { catalogApi as api } from "./api";
-import { OperatorAccess } from "./OperatorAccess";
+import { catalogApi as api } from "../../shared/catalog-api";
+import { OperatorAccess } from "../../features/operator-access";
 import { ActionButton, Feedback } from "../../shared/ui";
-import { MapPreview } from "../../widgets/map/MapPreview";
+import { MapPreview } from "../../shared/map/MapPreview";
 function Chip({
   label,
   checked,

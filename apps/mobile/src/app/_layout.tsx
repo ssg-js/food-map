@@ -1,4 +1,5 @@
-import { AuthGate } from "../features/auth/AuthGate";
+import { AuthGate } from "../features/account-access";
+import { AccountTools } from "../features/account-security";
 import { useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -18,7 +19,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={client}>
         <StatusBar style="dark" />
-        <AuthGate>
+        <AuthGate
+          renderRecovery={(onClose) => <AccountTools recover onClose={onClose} />}
+        >
           <Stack screenOptions={{ headerShown: false }} />
         </AuthGate>
       </QueryClientProvider>

@@ -6,7 +6,7 @@ import {
   type SearchMapEvent,
   type SearchMapState,
 } from "@food-map/registration";
-import { apiBaseUrl } from "../../shared/api";
+import { apiBaseUrl } from "../api";
 /** Fixed authenticated document. Place/GPS state travels only through the validated bridge. */
 export function MapFrame({
   state,

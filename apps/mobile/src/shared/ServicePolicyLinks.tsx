@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
-import { apiBaseUrl } from "../../shared/api";
+import { apiBaseUrl } from "./api";
 export function ServicePolicyLinks() {
   const [error, setError] = useState("");
   return (

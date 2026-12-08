@@ -1,5 +1,5 @@
-import { usePersonalAuth } from "../../features/auth/AuthGate";
-import { OperatorAccess } from "../../features/catalog/OperatorAccess";
+import { usePersonalAuth } from "../../shared/session";
+import { OperatorAccess } from "../../features/operator-access";
 import { Link } from "expo-router";
 import { useRef, type ComponentRef } from "react";
 import {
@@ -32,7 +32,7 @@ import { SearchNotice } from "./SearchNotice";
 import { api } from "../../shared/api";
 import { theme as t } from "../../shared/theme";
 import { ActionButton, Feedback } from "../../shared/ui";
-import { SearchMap } from "../map/SearchMap";
+import { SearchMap } from "../../shared/map/SearchMap";
 
 function Candidate({
   place,

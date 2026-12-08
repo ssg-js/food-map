@@ -1,9 +1,9 @@
-import { ServicePolicyLinks } from "../legal/ServicePolicyLinks";
+import { ServicePolicyLinks } from "../../../shared/ServicePolicyLinks";
 import { useState } from "react";
 import { ScrollView, View, Text, TextInput } from "react-native";
 import { createAccountApi } from "@food-map/registration";
-import { apiBaseUrl } from "../../shared/api";
-import { ActionButton, Feedback } from "../../shared/ui";
+import { apiBaseUrl } from "../../../shared/api";
+import { ActionButton, Feedback } from "../../../shared/ui";
 const api = createAccountApi(apiBaseUrl);
 export function AccountTools({
   recover = false,

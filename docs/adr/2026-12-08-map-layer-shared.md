@@ -28,3 +28,20 @@
 - `widgets/map` 폴더가 사라지고 feature 사이 직접 import가 없어졌다.
 - `zustand`를 쓰는 코드가 없어졌다. 의존성은 클라이언트 상태 관리 기준(CLAUDE.md)에 따라 남겨 두고, 필요할 때 다시 쓴다.
 - `docs/features/map-exploration.md` 등 이전 기능 문서의 경로는 작성 당시 기록이며 현재 경로는 이 ADR을 따른다.
+
+# Follow-up · 앱 폴더 정리
+
+`apps/mobile/src`도 같은 원칙으로 정리했다.
+
+| 이전 | 이후 |
+|---|---|
+| `features/auth/AuthGate.tsx` | `features/account-access/` (세션 context는 `shared/session.ts`로 분리) |
+| `features/auth/AccountTools.tsx` | `features/account-security/` |
+| `features/catalog/OperatorAccess.tsx` | `features/operator-access/` |
+| `features/catalog/CatalogScreen.tsx` | `widgets/catalog/` (저장 목록과 카테고리 두 화면을 조합) |
+| `features/catalog/api.ts`, `features/legal/ServicePolicyLinks.tsx`, `features/location/useCurrentLocation.ts` | `shared/` |
+| `widgets/map/` | `shared/map/` (등록·목록 두 widget이 함께 사용) |
+
+`AuthGate`가 `AccountTools`를 직접 import하던 것은 `renderRecovery` prop으로 바꾸고 `app/_layout.tsx`에서 주입한다. 동작은 같다.
+
+남은 일: `widgets/catalog/CatalogScreen.tsx`(562줄)는 `mode`로 저장 목록과 카테고리 관리를 함께 처리한다. 웹처럼 `saved-restaurants`, `category-management` feature로 나누는 작업은 화면 로직 분리가 필요해 별도로 진행한다.

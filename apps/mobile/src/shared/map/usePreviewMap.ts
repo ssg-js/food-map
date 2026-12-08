@@ -4,7 +4,7 @@ import type {
   SearchMapState,
   SearchMapEvent,
 } from "@food-map/registration";
-import { useCurrentLocation } from "../../features/location/useCurrentLocation";
+import { useCurrentLocation } from "../useCurrentLocation";
 export function usePreviewMap(
   place: Place | null | undefined,
   points: Place[] | undefined,

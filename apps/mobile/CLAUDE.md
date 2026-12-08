@@ -30,6 +30,12 @@ npm run mobile:doctor       # 의존성·설정 진단
 - `Link`, `router`, `useLocalSearchParams`는 `expo-router`에서 가져온다.
 - 웹과 공유하는 계약은 `packages/registration/`에 있다. 공통 코드를 바꾸면 앱 시작/export 전에 `scripts/sync-mobile-core.mjs`로 동기화된다.
 - 기능 폴더 이름은 웹의 `src/features/`와 같은 기능이면 같은 이름을 쓴다.
+- 계층 구성:
+  - `app/` 화면 라우트
+  - `widgets/` 화면 조합(`registration`, `catalog`)
+  - `features/` 사용자 기능(`account-access`, `account-security`, `operator-access`). 각 기능은 `ui/`와 `index.ts`를 둔다.
+  - `shared/` API 클라이언트, 세션 context(`session.ts`), 지도 프레임(`map/`), 현재 위치 hook, 공통 UI
+- feature끼리 직접 import하지 않는다. 필요하면 `app/`이나 `widgets/`에서 props로 조합한다(예: `_layout.tsx`가 `AuthGate`에 복구 화면을 넘긴다).
 
 ## 네이티브 설정
 
