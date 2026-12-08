@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { MockPointMap } from "./MockPointMap";
-import type { Marker } from "@/widgets/map/model/marker";
+import type { Marker } from "@/shared/lib/map";
 import type { MapCoordinate, MapViewport } from "@food-map/registration";
-import { GoogleMapProvider } from "@/widgets/map/model/google-map-provider";
+import { GoogleMapProvider } from "@/shared/lib/map";
 export type MapPoint = {
   id: string;
   latitude: number;

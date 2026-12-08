@@ -5,7 +5,7 @@ import {
   type SearchMapState,
   type SearchMapEvent,
 } from "@food-map/registration";
-import { GooglePointMap } from "./GooglePointMap";
+import { GooglePointMap } from "@/shared/ui/map";
 const initial: SearchMapState = {
   type: "map-state",
   center: { latitude: 37.5665, longitude: 126.978 },

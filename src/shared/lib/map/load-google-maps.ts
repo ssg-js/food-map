@@ -1,4 +1,4 @@
-import type { GoogleMapsApi } from "../model/google-maps-types";
+import type { GoogleMapsApi } from "./google-maps-types";
 
 const GOOGLE_MAPS_SCRIPT_ID = "google-maps-javascript-api";
 const GOOGLE_MAPS_API_URL = "https://maps.googleapis.com/maps/api/js";

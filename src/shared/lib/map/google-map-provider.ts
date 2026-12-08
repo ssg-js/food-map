@@ -1,4 +1,4 @@
-import { loadGoogleMaps } from "../lib/load-google-maps";
+import { loadGoogleMaps } from "./load-google-maps";
 import type { Marker } from "./marker";
 import type { IMapProvider } from "./map-provider";
 import type {

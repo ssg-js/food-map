@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { GooglePointMap, type MapPoint } from "./GooglePointMap";
+import { GooglePointMap, type MapPoint } from "@/shared/ui/map";
 declare global {
   interface Window {
     ReactNativeWebView?: { postMessage: (data: string) => void };
