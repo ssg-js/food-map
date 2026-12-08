@@ -133,6 +133,7 @@ npm run build
 
 앱을 건드렸다면 `npm run mobile:lint`, `npm run mobile:typecheck`도 실행한다. 인증, 소유권, 한도 관련 변경은 `npm run test:integration`, `npm run test:product`로 확인한다.
 
+- 테스트 종류·실행 방법·기능별 테스트 위치는 `docs/testing/README.md`를 따른다. 새 기능은 단위 테스트(CI)와, 화면이 바뀌면 제품 테스트를 함께 작성하고 그 표에 추가한다.
 - 통합/제품 테스트는 로컬의 분리된 DB 스키마로만 한다. 운영 DB로 테스트하지 않는다.
 - 외부 Google API만 mock으로 대체한다. 기본 모드는 mock이고, 키 없이도 개발과 테스트가 가능하다.
 - 제품/앱 테스트 러너는 고정 포트를 쓰므로 동시에 여러 개를 실행하지 않는다.
