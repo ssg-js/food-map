@@ -1,6 +1,7 @@
 "use client";
 import { personalQueryKeys } from "./personal-query-keys";
 import { viewportKey, type MapViewport } from "./viewport";
+import { pickPreferred, validPickTarget, type MapPickTarget } from "./map-pick";
 import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,6 +15,10 @@ import {
   type EditableCategoryKind,
   type RegistrationApiError,
 } from "./api";
+/** 후보 목록을 만드는 요청. 검색어 검색과 지도에서 위치 고르기가 같은 목록을 쓴다. */
+type ResultRequest =
+  | { kind: "search"; query: string; viewport: MapViewport }
+  | { kind: "pick"; target: MapPickTarget };
 export function useRegistration(api: RegistrationApi, ownerId: string) {
   const queryClient = useQueryClient();
   const selectionVersion = useRef(0);
@@ -102,19 +107,28 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
         setSelectedCategoryIds(restaurant?.categories.map((c) => c.id) ?? []);
     },
   });
+  /** 선택 상태를 바꾼다. 호출 조건 확인은 호출하는 쪽에서 한다. */
+  function choosePlace(place: Place) {
+    const version = ++selectionVersion.current;
+    setSelectedPlace(place);
+    setSelectedCategoryIds([]);
+    setNewCategoryName("");
+    setNewCategoryKind(null);
+    setValidationMessage("");
+    save.reset();
+    createCategory.reset();
+    existing.mutate({ place, version });
+  }
   const searchMutation = useMutation({
     mutationKey: personalQueryKeys.registration(ownerId, "search"),
-    mutationFn: ({
-      query,
-      viewport,
-    }: {
-      query: string;
-      viewport: MapViewport;
-    }) => api.search(query, viewport),
+    mutationFn: (request: ResultRequest) =>
+      request.kind === "search"
+        ? api.search(request.query, request.viewport)
+        : api.nearby(request.target),
     retry: false,
     gcTime: 0,
-    onSuccess: (_items, variables) => {
-      setSearchedViewport(variables.viewport);
+    onSuccess: (items, request) => {
+      if (request.kind === "search") setSearchedViewport(request.viewport);
       setHoveredId(null);
       selectionVersion.current++;
       setSelectedPlace(null);
@@ -125,17 +139,27 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
       save.reset();
       createCategory.reset();
       existing.reset();
+      if (request.kind === "pick") {
+        // 누른 가게가 후보에 있거나 후보가 하나뿐이면 바로 선택한다.
+        const preferred = pickPreferred(items, request.target);
+        if (preferred) choosePlace(preferred);
+      }
     },
     onError: (error) => {
       if (isSearchBlocked(error)) setSearchNotice(error);
     },
   });
+  const lastRequest = searchMutation.variables;
+  /** 지금 보이는 후보 목록이 검색어 검색인지 지도에서 고른 위치인지 */
+  const resultSource: ResultRequest["kind"] = lastRequest?.kind ?? "search";
   const search = {
     ...searchMutation,
     isFetching: searchMutation.isPending,
     refetch: () => {
-      if (!searchMutation.isPending && submittedQuery && viewport)
-        searchMutation.mutate({ query: submittedQuery, viewport });
+      if (searchMutation.isPending) return;
+      if (lastRequest?.kind === "pick") searchMutation.mutate(lastRequest);
+      else if (submittedQuery && viewport)
+        searchMutation.mutate({ kind: "search", query: submittedQuery, viewport });
     },
   };
   const busy = createCategory.isPending || save.isPending || existing.isPending;
@@ -161,26 +185,24 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     const q = composedQuery;
     setSubmittedQuery(q);
     setSearchNotice(null);
-    searchMutation.mutate({ query: q, viewport });
+    searchMutation.mutate({ kind: "search", query: q, viewport });
   }
   function searchHere() {
     if (!viewport || !submittedQuery || busy || searchMutation.isPending)
       return;
     setSearchNotice(null);
-    searchMutation.mutate({ query: submittedQuery, viewport });
+    searchMutation.mutate({ kind: "search", query: submittedQuery, viewport });
+  }
+  /** 지도에서 가게 아이콘이나 건물을 눌렀을 때 그 주변 음식점을 후보로 불러온다. */
+  function pickOnMap(target: MapPickTarget) {
+    if (busy || searchMutation.isPending || !validPickTarget(target)) return;
+    setSearchNotice(null);
+    searchMutation.mutate({ kind: "pick", target });
   }
   function selectPlace(place: Place) {
     if (busy || search.isFetching || selectedPlace?.placeId === place.placeId)
       return;
-    const version = ++selectionVersion.current;
-    setSelectedPlace(place);
-    setSelectedCategoryIds([]);
-    setNewCategoryName("");
-    setNewCategoryKind(null);
-    setValidationMessage("");
-    save.reset();
-    createCategory.reset();
-    existing.mutate({ place, version });
+    choosePlace(place);
   }
   function retryExisting() {
     if (selectedPlace && !existing.isPending)
@@ -265,6 +287,11 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     hoveredId,
     setHoveredId,
     searchHere,
+    pickOnMap,
+    resultSource,
+    /** 후보 목록 영역을 보여줄지. 검색어를 제출했거나 지도에서 위치를 골랐을 때 */
+    resultsVisible: !!submittedQuery || resultSource === "pick",
+    resultLabel: resultSource === "pick" ? "선택한 위치 주변" : "검색 결과",
     searchInput,
     setSearchInput,
     submittedQuery,

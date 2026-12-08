@@ -52,6 +52,7 @@ export function useSearchMap(flow: RegistrationController) {
     (event: SearchMapEvent) => {
       if (event.type === "viewport") flow.setViewport(event.bounds);
       if (event.type === "hover") flow.setHoveredId(event.id);
+      if (event.type === "pick") flow.pickOnMap(event.target);
       if (event.type === "select") {
         const p = flow.search.data?.find((p) => p.placeId === event.id);
         if (p) flow.selectPlace(p);

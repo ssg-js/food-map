@@ -13,4 +13,6 @@ export * from "./viewport";
 
 export * from "./map-bridge";
 
+export * from "./map-pick";
+
 export { personalQueryKeys } from "./personal-query-keys";

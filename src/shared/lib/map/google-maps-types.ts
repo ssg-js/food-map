@@ -24,6 +24,10 @@ export interface GoogleMapMouseEvent {
     lat(): number;
     lng(): number;
   } | null;
+  /** 가게 아이콘(POI)을 눌렀을 때만 있는 Google Place ID (IconMouseEvent) */
+  placeId?: string | null;
+  /** 기본 동작(Google 정보 창)을 막는다. IconMouseEvent에만 있다. */
+  stop?: () => void;
 }
 
 export interface GoogleMap {

@@ -6,6 +6,7 @@ import {
   wrapLongitude,
 } from "@food-map/registration";
 import type { PointProps } from "./GooglePointMap";
+import { coordinateAtPoint, isTap } from "./mock-map-geometry";
 export function MockPointMap(props: PointProps) {
   const { onViewportChange } = props;
   const element = useRef<HTMLDivElement>(null),
@@ -98,8 +99,20 @@ export function MockPointMap(props: PointProps) {
           ),
         }));
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
+        const start = drag.current;
         drag.current = null;
+        if (!start || !props.onPick) return;
+        const end = { x: e.clientX, y: e.clientY };
+        if (!isTap(start, end)) return;
+        // 드래그 없이 눌렀으면 그 지점의 위경도로 주변 음식점을 찾는다.
+        const rect = e.currentTarget.getBoundingClientRect();
+        props.onPick({
+          coordinate: coordinateAtPoint(bounds, size, {
+            x: end.x - rect.left,
+            y: end.y - rect.top,
+          }),
+        });
       }}
       onPointerCancel={() => {
         drag.current = null;
@@ -110,7 +123,10 @@ export function MockPointMap(props: PointProps) {
           {props.onViewportChange ? "현재 지도 범위" : props.title}
         </strong>
         <span>모의 지도 · 실제 지도가 아니에요</span>
-        <small>드래그로 이동 · 확대/축소 가능</small>
+        <small>
+          드래그로 이동 · 확대/축소 가능
+          {props.onPick ? " · 누르면 주변 음식점 찾기" : ""}
+        </small>
       </div>
       <div aria-label="지도 핀">
         {props.points

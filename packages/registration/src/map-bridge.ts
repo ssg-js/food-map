@@ -1,4 +1,5 @@
 import type { Place } from "./api";
+import { validPickTarget, type MapPickTarget } from "./map-pick";
 import {
   validViewport,
   type MapCoordinate,
@@ -16,7 +17,9 @@ export interface SearchMapState {
 export type SearchMapEvent =
   | { type: "map-ready" }
   | { type: "viewport"; bounds: MapViewport }
-  | { type: "select" | "hover"; id: string | null };
+  | { type: "select" | "hover"; id: string | null }
+  /** 지도에서 가게 아이콘이나 건물을 눌렀다. 앱이 주변 음식점을 조회한다. */
+  | { type: "pick"; target: MapPickTarget };
 function object(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object";
 }
@@ -91,5 +94,12 @@ export function readMapEvent(value: unknown): SearchMapEvent | null {
       (typeof value.id === "string" && value.id.length <= 512))
   )
     return { type: value.type, id: value.id };
+  if (value.type === "pick" && validPickTarget(value.target))
+    return {
+      type: "pick",
+      target: value.target.placeId
+        ? { coordinate: value.target.coordinate, placeId: value.target.placeId }
+        : { coordinate: value.target.coordinate },
+    };
   return null;
 }
