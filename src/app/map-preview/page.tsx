@@ -1,5 +1,5 @@
 import { requirePageUser } from "@/shared/lib/personal-access";
-import { MapPreviewFrame } from "@/features/map";
+import { MapPreviewFrame } from "@/features/map-frame";
 import { z } from "zod";
 export const metadata = {
   title: "맛집 위치",

@@ -16,7 +16,7 @@ import {
 import { CatalogShell } from "@/shared/ui/CatalogShell";
 import { OperatorAccess } from "@/features/operator-access";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
-import { SelectedPlaceMap } from "@/features/map";
+import { SelectedPlaceMap } from "@/shared/ui/map";
 const api = createCatalogApi();
 function PlaceCard({
   item,

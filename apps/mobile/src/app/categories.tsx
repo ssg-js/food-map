@@ -1,4 +1,4 @@
-import { CatalogScreen } from "../features/catalog/CatalogScreen";
+import { CatalogScreen } from "../widgets/catalog/CatalogScreen";
 export default function Categories() {
   return <CatalogScreen mode="categories" />;
 }

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GoogleMapProvider } from "../../src/widgets/map/model/google-map-provider";
+import { GoogleMapProvider } from "../../src/shared/lib/map/google-map-provider";
 import type {
   GoogleMap,
   GoogleMapOptions,
   GoogleMapsApi,
   GoogleMarker,
   GoogleLatLngLiteral,
-} from "../../src/widgets/map/model/google-maps-types";
+} from "../../src/shared/lib/map/google-maps-types";
 
 test("async map initialization cannot revive a destroyed provider or replace its next mount", async () => {
   let created = 0;
