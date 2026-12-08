@@ -165,14 +165,35 @@ export function inspectDeployment(
       "KEY_SEPARATION",
       "서버 Places 키와 공개 브라우저 지도 키를 분리하세요.",
     );
-  for (const [name, fallback, maximum] of [
-    ["API_DAILY_LIMIT", "100", 100],
-    ["API_MONTHLY_LIMIT", "1000", 4500],
-  ] as const) {
-    const limit = Number(env[name] || fallback);
-    if (!Number.isSafeInteger(limit) || limit < 1 || (live && limit > maximum))
-      fail(name, `${name} 설정이 서버의 허용 범위를 벗어났습니다.`);
+  // 외부 API 사용량 한도. src/shared/lib/google-places/usage-policy.ts의 readUsageLimits와
+  // 같은 규칙이다. 이 파일은 Node가 직접 불러오므로 import 없이 둔다(tests/unit/usage-policy.test.ts가 일치를 확인).
+  for (const name of [
+    "API_DAILY_LIMIT",
+    "API_MONTHLY_LIMIT",
+    "API_USER_DAILY_LIMIT",
+    "API_USER_MONTHLY_LIMIT",
+  ]) {
+    const raw = env[name];
+    if (raw === undefined || raw.trim() === "") continue;
+    const limit = Number(raw);
+    if (!Number.isSafeInteger(limit) || limit < 1)
+      fail(name, `${name}은 1 이상의 정수여야 해요.`);
   }
+  const warnRatio = env.API_USAGE_WARN_RATIO;
+  if (warnRatio !== undefined && warnRatio.trim() !== "") {
+    const ratio = Number(warnRatio);
+    if (!Number.isFinite(ratio) || ratio <= 0 || ratio > 1)
+      fail(
+        "API_USAGE_WARN_RATIO",
+        "API_USAGE_WARN_RATIO는 0보다 크고 1 이하인 숫자여야 해요.",
+      );
+  }
+  const monthly = Number(env.API_MONTHLY_LIMIT || 1000);
+  if (live && monthly > 4500 && env.API_ALLOW_PAID_USAGE !== "true")
+    fail(
+      "API_MONTHLY_LIMIT",
+      "실제 API의 월 한도가 4500회를 넘으면 API_ALLOW_PAID_USAGE=true로 유료 사용을 명시해야 해요.",
+    );
   if (production && env.FOOD_MAP_PRODUCT_TEST === "true")
     fail("TEST_PRELOAD", "운영 환경에서 제품 테스트 전용 설정을 제거하세요.");
   if (live) {

@@ -32,7 +32,7 @@ npm run dev
 - `AUTH_TRUSTED_ORIGINS`: 허용할 HTTPS origin을 쉼표로 구분. 운영에서는 localhost·와일드카드를 포함하지 않는다.
 - `EXTERNAL_API_MODE=mock`: 최초 검증 배포에서 비용을 발생시키지 않는 권장 시작값. 실제 연결 여부를 사용자가 혼동하지 않게 모의 표시를 유지한다.
 - live로 바꿀 때 `GOOGLE_PLACES_ENABLED`, 서버용 `GOOGLE_PLACES_API_KEY`, `GOOGLE_MAPS_BROWSER_ENABLED`, 공개 브라우저용 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`를 별도로 설정한다. 이 서비스는 검색 결과를 지도에 표시하므로 live 모드에서 실제 지도 설정도 요구한다.
-- `API_DAILY_LIMIT`, `API_MONTHLY_LIMIT`: 양의 정수. 현재 live 상한은 일 100/월 4500이다. 이 값은 코드의 보수적 앱 한도이며 제공자의 무료량이나 무과금 보증이 아니다.
+- `API_DAILY_LIMIT`, `API_MONTHLY_LIMIT`: 서비스 전체의 일·월 외부 API 한도(양의 정수, 기본 100/1000). `API_USER_DAILY_LIMIT`, `API_USER_MONTHLY_LIMIT`: 계정별 한도(비우면 전체 한도와 같음). `API_USAGE_WARN_RATIO`: 경고 비율(기본 0.8). live에서 월 한도가 4500을 넘으면 `API_ALLOW_PAID_USAGE=true`가 필요하다. 이 값들은 앱의 보수적 한도이며 제공자의 무료량이나 무과금 보증이 아니다. 자세한 동작은 `docs/features/api-usage-limits.md`.
 - Monitoring은 기본 비활성이다. 나중에 연결할 때만 `GOOGLE_CLOUD_PROJECT`, `GOOGLE_MONITORING_ENABLED=true`, 최소 Monitoring 조회 권한의 서버 인증을 사용한다. 키 파일을 Git·앱 번들에 넣지 않는다.
 - 앱 릴리스 `EXPO_PUBLIC_API_URL`: 운영 HTTPS origin. 서버 비밀키를 `NEXT_PUBLIC_*`/`EXPO_PUBLIC_*`에 넣지 않는다. 앱 bundleIdentifier/package와 스토어별 권한·서명은 실제 릴리스 준비 시 별도로 확정한다.
 
@@ -88,7 +88,7 @@ Vercel을 선택하면 저장소 루트가 Next 프로젝트여야 하며 build 
 
 - 서버 Places 키와 공개 Maps JavaScript 키를 분리하고 각 키에 필요한 API만 허용한다. 브라우저 키는 실제 HTTPS 도메인 referrer로 제한한다. 서버 키는 가능한 고정 egress IP 또는 공급자가 지원하는 안전한 인증 경계를 쓴다.
 - 개발·미리보기·운영의 프로젝트/키를 분리하고 불필요한 API를 비활성화한다. quota와 결제 알림을 **사용 SKU별로** 확인한다.
-- 현재 월 공유 예산이 운영 DB에 있는지 확인한다. `npm run search:budget -- --status`는 운영 DB 예산을 읽지만 Google에는 요청하지 않는다.
+- 외부 API 한도 환경 변수를 확인한다. 2026-12-08부터 월별 예산 행(`GoogleSearchBudget`)을 수동으로 만들 필요가 없고, 요청 경로에서 쓰지 않는다. 현재 사용량은 `/admin/api-usage`에서 확인한다.
 - 예산 초기화는 실제 사용량을 확인한 뒤 운영자가 명시적으로 수행한다. `scripts/search-budget.mjs`는 중복 초기화/카운터 리셋을 허용하지 않는다. 월이 바뀌면 검증된 새 예산이 없을 때 차단한다.
 - 실제 지도와 출처 표기를 유지하고 [Places 정책](https://developers.google.com/maps/documentation/places/web-service/policies)에 맞게 공개 `/terms`, `/privacy`의 운영자·연락처·처리 위치·보관 기간 등을 확정한다. 현재 문서는 기술적 처리 안내 초안이다.
 - live 키가 설정돼 있다는 사실과 콘솔 제한이 검증됐다는 사실은 다르다. 콘솔 설정은 이번 코드 감사에서 조회/변경하지 않았다.

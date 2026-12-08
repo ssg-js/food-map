@@ -6,6 +6,8 @@ export interface SearchDependencies {
   apiKey?: string;
   reserve: () => Promise<void>;
   fetcher: typeof fetch;
+  /** 예약 후 외부 호출이 실패했을 때 모니터링용으로 기록한다. */
+  onFailure?: () => Promise<void>;
 }
 function reply(
   body: unknown,
@@ -72,6 +74,7 @@ export async function handlePlaceSearch(
         }),
       },
     );
+    if (!response.ok) await deps.onFailure?.();
     if (response.status === 429)
       return reply(
         {
@@ -132,6 +135,7 @@ export async function handlePlaceSearch(
             }
           : {},
       );
+    await deps.onFailure?.();
     return reply(
       { message: "장소 검색에 실패했어요. 연결을 확인하고 다시 시도해주세요." },
       502,

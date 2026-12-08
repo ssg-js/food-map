@@ -1,6 +1,14 @@
 import { prisma } from "@/shared/lib/prisma";
 import { isAdmin, privateHeaders } from "@/shared/lib/admin-access";
 import { externalMode } from "@/shared/lib/google-places/provider";
+import {
+  readUsageLimits,
+  usageStatus,
+} from "@/shared/lib/google-places/usage-policy";
+
+const TOTAL = "ALL";
+const FAILED_SUFFIX = "_FAILED";
+
 export async function GET() {
   if (!(await isAdmin()))
     return Response.json(
@@ -12,26 +20,22 @@ export async function GET() {
       { month: string; day: string }[]
     >`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM') AS month,to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM-DD') AS day`;
     const mode = externalMode();
-    const [usage, legacy, snapshot] = await Promise.all([
+    const [usage, snapshot] = await Promise.all([
       prisma.apiUsage.findMany({
         where: { mode, scope: "global", period: { startsWith: clock.month } },
       }),
-      prisma.googleSearchBudget.findUnique({ where: { month: clock.month } }),
       prisma.googleMonitoringSnapshot.findUnique({
         where: { id: "google-maps" },
       }),
     ]);
-    const limit = Number(process.env.API_MONTHLY_LIMIT || 1000),
-      dailyLimit = Number(process.env.API_DAILY_LIMIT || 100),
-      used =
-        usage.find((r) => r.api === "ALL" && r.period === clock.month)?.count ||
-        0,
-      dailyUsed =
-        usage.find((r) => r.api === "ALL" && r.period === clock.day)?.count ||
-        0;
-    const budget = { used, limit, dailyLimit },
-      monthlyRemaining = Math.max(0, limit - used),
-      dailyRemaining = Math.max(0, dailyLimit - dailyUsed);
+    const config = readUsageLimits(process.env, mode);
+    const limits = config.ok ? config.limits : null;
+    const count = (api: string, period: string) =>
+      usage.find((r) => r.api === api && r.period === period)?.count ?? 0;
+    const used = count(TOTAL, clock.month),
+      dailyUsed = count(TOTAL, clock.day);
+    const limit = limits?.global.month ?? 0,
+      dailyLimit = limits?.global.day ?? 0;
     const enabled =
       mode === "mock" ||
       (process.env.GOOGLE_PLACES_ENABLED === "true" &&
@@ -42,28 +46,31 @@ export async function GET() {
         mode,
         month: clock.month,
         day: clock.day,
-        budget,
+        budget: limits ? { used, limit, dailyLimit } : null,
+        userLimits: limits?.user ?? null,
+        warnRatio: limits?.warnRatio ?? null,
+        configErrors: config.ok ? [] : config.errors,
         daily: usage
-          .filter((r) => r.api === "ALL" && r.period.length === 10)
+          .filter((r) => r.api === TOTAL && r.period.length === 10)
           .map((r) => ({ day: r.period, used: r.count }))
           .sort((a, b) => a.day.localeCompare(b.day)),
         dailyUsed,
-        monthlyRemaining,
-        dailyRemaining,
-        personalUsage: usage.filter((r) => r.period === clock.month),
-        status: !enabled
-          ? "DISABLED"
-          : mode === "live" && !legacy
-            ? "UNCONFIGURED"
-            : monthlyRemaining === 0 ||
-                dailyRemaining === 0 ||
-                (mode === "live" &&
-                  !!legacy &&
-                  (legacy.used >= legacy.limit ||
-                    (legacy.day === clock.day &&
-                      legacy.dailyUsed >= legacy.dailyLimit)))
-              ? "BLOCKED"
-              : "ACTIVE",
+        monthlyRemaining: Math.max(0, limit - used),
+        dailyRemaining: Math.max(0, dailyLimit - dailyUsed),
+        personalUsage: usage.filter(
+          (r) => r.period === clock.month && !r.api.endsWith(FAILED_SUFFIX),
+        ),
+        failures: usage
+          .filter((r) => r.period === clock.month && r.api.endsWith(FAILED_SUFFIX))
+          .map((r) => ({
+            api: r.api.slice(0, -FAILED_SUFFIX.length),
+            count: r.count,
+          })),
+        status: usageStatus(
+          { day: dailyUsed, month: used },
+          config,
+          enabled,
+        ),
         monitoringConfigured:
           mode === "live" &&
           !!projectId &&
