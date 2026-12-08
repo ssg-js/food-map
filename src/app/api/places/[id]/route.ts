@@ -1,7 +1,10 @@
 import { privateJson } from "@/shared/lib/private-response";
 import { externalMode, placesFetch } from "@/shared/lib/google-places/provider";
 import { access } from "@/shared/lib/personal-access";
-import { reservePersonalRequest } from "@/shared/lib/google-places/personal-budget";
+import {
+  recordExternalFailure,
+  reservePersonalRequest,
+} from "@/shared/lib/google-places/personal-budget";
 import { SearchBlockedError } from "@/shared/lib/google-places/search-budget";
 export async function GET(
   _request: Request,
@@ -44,6 +47,8 @@ export async function GET(
           "id,displayName.text,formattedAddress,location,attributions",
       },
     });
+    if (!response.ok && response.status !== 404)
+      await recordExternalFailure("DETAILS");
     if (response.status === 404)
       return privateJson(
         { message: "장소 정보가 변경되었거나 더 이상 제공되지 않아요." },
@@ -72,6 +77,8 @@ export async function GET(
       { headers },
     );
   } catch (e) {
+    if (!(e instanceof SearchBlockedError))
+      await recordExternalFailure("DETAILS");
     return privateJson(
       {
         message:

@@ -1,6 +1,9 @@
 import { externalMode, placesFetch } from "@/shared/lib/google-places/provider";
 import { access } from "@/shared/lib/personal-access";
-import { reservePersonalRequest } from "@/shared/lib/google-places/personal-budget";
+import {
+  recordExternalFailure,
+  reservePersonalRequest,
+} from "@/shared/lib/google-places/personal-budget";
 
 import { handlePlaceSearch } from "@/shared/lib/google-places/search-handler";
 export const runtime = "nodejs";
@@ -14,5 +17,6 @@ export async function GET(request: Request) {
       externalMode() === "mock" ? "mock" : process.env.GOOGLE_PLACES_API_KEY,
     reserve: () => reservePersonalRequest(a.user.id, "SEARCH"),
     fetcher: placesFetch(),
+    onFailure: () => recordExternalFailure("SEARCH"),
   });
 }

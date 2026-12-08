@@ -9,6 +9,10 @@ type Usage = {
   day: string;
   status: string;
   budget: null | { used: number; limit: number; dailyLimit: number };
+  userLimits: null | { day: number; month: number };
+  warnRatio: number | null;
+  configErrors: { name: string; message: string }[];
+  failures: { api: string; count: number }[];
   daily: { day: string; used: number }[];
   dailyUsed: number;
   monthlyRemaining: number;
@@ -73,8 +77,9 @@ export function AdminDashboard() {
     LIMITS_DISABLED: "개발 중 · 검색 한도 해제",
     ACTIVE:
       data?.mode === "mock" ? "모의 조회 한도 보호 중" : "검색 한도 보호 중",
+    WARNING: "한도 경고 · 사용량이 많아요",
     BLOCKED: "검색 한도 도달 · 차단 중",
-    UNCONFIGURED: "이번 달 사용량 설정 필요",
+    UNCONFIGURED: "한도 설정 확인 필요 · 차단 중",
     DISABLED: "검색 비활성",
   };
   return (
@@ -152,7 +157,7 @@ export function AdminDashboard() {
               {error ? " · 마지막 성공 조회값" : ""}
             </p>
             <section
-              className={`admin-protection ${data.status !== "ACTIVE" ? "is-blocked" : ""}`}
+              className={`admin-protection ${data.status !== "ACTIVE" && data.status !== "WARNING" ? "is-blocked" : ""}`}
             >
               <h2>{states[data.status] ?? "상태 확인 필요"}</h2>
               <p>
@@ -160,6 +165,29 @@ export function AdminDashboard() {
                   ? "개발용 한도 차단은 해제되어 있어요. Google 호출 수는 계속 집계합니다."
                   : "서버에서 허용한 요청만 Google로 전송해요. 실패한 요청도 보수적으로 사용량에 포함해요."}
               </p>
+              {data.status === "WARNING" && data.warnRatio !== null && (
+                <p>
+                  오늘 또는 이번 달 사용량이 한도의{" "}
+                  {Math.round(data.warnRatio * 100)}%를 넘었어요.
+                </p>
+              )}
+              {data.configErrors.map((issue) => (
+                <p key={issue.name}>{issue.message}</p>
+              ))}
+              {data.userLimits && (
+                <p>
+                  계정별 한도: 하루 {data.userLimits.day.toLocaleString()}회 · 한 달{" "}
+                  {data.userLimits.month.toLocaleString()}회
+                </p>
+              )}
+              {data.failures.length > 0 && (
+                <p>
+                  이번 달 외부 API 실패:{" "}
+                  {data.failures
+                    .map((f) => `${f.api} ${f.count}회`)
+                    .join(" · ")}
+                </p>
+              )}
             </section>
             <div className="admin-stats">
               <section>
