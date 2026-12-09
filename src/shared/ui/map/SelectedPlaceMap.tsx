@@ -1,9 +1,5 @@
 "use client";
-import type {
-  MapPickTarget,
-  MapViewport,
-  Place,
-} from "@food-map/registration";
+import type { MapPickTarget, MapViewport, Place } from "@food-map/registration";
 import { GooglePointMap } from "./GooglePointMap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 export function SelectedPlaceMap({
@@ -14,6 +10,7 @@ export function SelectedPlaceMap({
   onPick,
   mode = "mock",
   searchMode = false,
+  fitPoints,
   onViewportChange,
   activeId,
   onHover,
@@ -21,6 +18,8 @@ export function SelectedPlaceMap({
 }: {
   apiKey: string;
   searchMode?: boolean;
+  /** 핀 목록이 바뀔 때 모두 보이도록 지도를 맞출지. 기본은 searchMode가 아닐 때만 */
+  fitPoints?: boolean;
   showLocationMessage?: boolean;
   onViewportChange?: (bounds: MapViewport) => void;
   activeId?: string | null;
@@ -165,7 +164,7 @@ export function SelectedPlaceMap({
           onViewportChange={onViewportChange}
           activeId={activeId}
           onHover={onHover}
-          fitToPoints={!searchMode}
+          fitToPoints={fitPoints ?? !searchMode}
           onSelect={(id) => {
             const p = points?.find((p) => p.placeId === id);
             if (p) {

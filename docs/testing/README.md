@@ -100,6 +100,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 |---|---|---|---|
 | 외부 API 사용량 한도·모니터링 (`docs/features/api-usage-limits.md`) | `usage-policy.test.ts`, `search-budget.test.ts` | `api-usage.test.ts` | `api-usage-admin.spec.ts`, `catalog.spec.ts`(동시 요청 한도) |
 | 지도에서 위치 눌러 장소 고르기 (`docs/features/map-place-pick.md`) | `map-pick.test.ts` | - | `map-place-pick.spec.ts` |
+| 장소 카드·내 맛집 탭 (`docs/features/place-detail-card.md`) | `saved-on-map.test.ts` | - | `place-detail-card.spec.ts` |
 | 지도 범위 검색 | `viewport-search.test.ts`, `msw-google-contract.test.ts` | - | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 계정·보안·복구 | `admin-auth.test.ts`, `frontend-readiness.test.ts` | - | `account-security.spec.ts`, `mobile-ui/frontend-session.spec.ts` |
 | 저장·카테고리·소유권 | `registration-api.test.ts`, `personal-query-keys.test.ts` | `search-budget.test.ts`(마이그레이션) | `catalog.spec.ts` |

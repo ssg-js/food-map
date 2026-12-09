@@ -32,8 +32,14 @@ async function screenPointOf(page: Page, target: MapCoordinate) {
   };
   const bounds = viewportFromCenter(center, PRESET_ZOOM, box.width, box.height);
   return {
-    x: box.x + ((target.longitude - bounds.west) / (bounds.east - bounds.west)) * box.width,
-    y: box.y + ((bounds.north - target.latitude) / (bounds.north - bounds.south)) * box.height,
+    x:
+      box.x +
+      ((target.longitude - bounds.west) / (bounds.east - bounds.west)) *
+        box.width,
+    y:
+      box.y +
+      ((bounds.north - target.latitude) / (bounds.north - bounds.south)) *
+        box.height,
   };
 }
 
@@ -43,58 +49,89 @@ test.describe("지도에서 위치를 눌러 장소 고르기", () => {
     "휴대폰 레이아웃은 지도 위를 패널이 덮을 수 있어 데스크톱에서만 좌표 클릭을 검증한다",
   );
 
-  test("가게 위치를 누르면 주변 음식점을 한 번 조회하고 바로 선택한다", async ({ page }) => {
+  test("건물(가게 위치)을 누르면 주변 음식점을 한 번 조회하고, 하나면 바로 선택해 카드를 연다", async ({
+    page,
+  }) => {
     await login(page);
     const nearby: URL[] = [];
     page.on("request", (r) => {
-      if (r.url().includes("/api/places/nearby?")) nearby.push(new URL(r.url()));
+      if (r.url().includes("/api/places/nearby?"))
+        nearby.push(new URL(r.url()));
     });
     await page.goto("/map");
-    await page.getByRole("button", { name: "모의 지도 성수로 이동", exact: true }).click();
+    await page
+      .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+      .click();
     await expect(page.getByText("누르면 주변 음식점 찾기")).toBeVisible();
 
     const point = await screenPointOf(page, cutlet.location!);
     await page.mouse.click(point.x, point.y);
 
-    await expect(page.getByRole("heading", { name: /선택한 위치 주변\s*1곳/ })).toBeVisible();
-    const row = page.locator(".candidate-row").filter({ hasText: cutlet.name });
-    await expect(row).toHaveAttribute("aria-pressed", "true");
+    // 후보가 하나면 바로 선택되어 장소 카드가 열리고, 핀이 강조된다.
+    await expect(
+      page.getByRole("article", { name: cutlet.name }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: `${cutlet.name} 핀`, exact: true }),
+    ).toHaveAttribute("data-highlighted", "true");
     expect(nearby).toHaveLength(1);
-    expect(Number(nearby[0].searchParams.get("lat"))).toBeCloseTo(cutlet.location!.latitude, 3);
-    expect(Number(nearby[0].searchParams.get("lng"))).toBeCloseTo(cutlet.location!.longitude, 3);
+    expect(Number(nearby[0].searchParams.get("lat"))).toBeCloseTo(
+      cutlet.location!.latitude,
+      3,
+    );
+    expect(Number(nearby[0].searchParams.get("lng"))).toBeCloseTo(
+      cutlet.location!.longitude,
+      3,
+    );
   });
 
-  test("음식점이 없는 곳을 누르면 안내를 보여주고, 드래그는 조회하지 않는다", async ({ page }) => {
+  test("음식점이 없는 곳을 누르면 안내를 보여주고, 드래그는 조회하지 않는다", async ({
+    page,
+  }) => {
     await login(page);
     const nearby: string[] = [];
     page.on("request", (r) => {
       if (r.url().includes("/api/places/nearby?")) nearby.push(r.url());
     });
     await page.goto("/map");
-    await page.getByRole("button", { name: "모의 지도 성수로 이동", exact: true }).click();
+    await page
+      .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+      .click();
     const box = (await page.getByTestId("mock-map-surface").boundingBox())!;
 
     // 드래그: 지도만 이동하고 조회하지 않는다.
     await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.8);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, { steps: 5 });
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6, {
+      steps: 5,
+    });
     await page.mouse.up();
     expect(nearby).toHaveLength(0);
 
     // 모의 장소에서 먼 아래쪽 모서리를 누른다.
     await page.mouse.click(box.x + box.width * 0.1, box.y + box.height * 0.9);
-    await expect(page.getByRole("heading", { name: /선택한 위치 주변\s*0곳/ })).toBeVisible();
-    await expect(page.getByText("이 위치 주변에 음식점이 없어요")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /선택한 위치 주변\s*0곳/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("이 위치 주변에 음식점이 없어요"),
+    ).toBeVisible();
     expect(nearby).toHaveLength(1);
   });
 });
 
-test("주변 조회 API는 로그인과 좌표를 검사하고 사용량을 집계한다", async ({ page }) => {
+test("주변 조회 API는 로그인과 좌표를 검사하고 사용량을 집계한다", async ({
+  page,
+}) => {
   expect(
-    (await page.request.get("/api/places/nearby?lat=37.5445&lng=127.0557")).status(),
+    (
+      await page.request.get("/api/places/nearby?lat=37.5445&lng=127.0557")
+    ).status(),
   ).toBe(401);
   await login(page);
-  expect((await page.request.get("/api/places/nearby?lat=999&lng=127")).status()).toBe(400);
+  expect(
+    (await page.request.get("/api/places/nearby?lat=999&lng=127")).status(),
+  ).toBe(400);
   const r = await page.request.get(
     `/api/places/nearby?lat=${cutlet.location!.latitude}&lng=${cutlet.location!.longitude}`,
   );
