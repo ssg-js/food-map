@@ -1,7 +1,12 @@
 "use client";
 import { personalQueryKeys } from "./personal-query-keys";
 import { viewportKey, type MapViewport } from "./viewport";
-import { pickPreferred, validPickTarget, type MapPickTarget } from "./map-pick";
+import {
+  loadPickCandidates,
+  pickPreferred,
+  validPickTarget,
+  type MapPickTarget,
+} from "./map-pick";
 import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -121,10 +126,11 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   }
   const searchMutation = useMutation({
     mutationKey: personalQueryKeys.registration(ownerId, "search"),
-    mutationFn: (request: ResultRequest) =>
-      request.kind === "search"
-        ? api.search(request.query, request.viewport)
-        : api.nearby(request.target),
+    mutationFn: async (request: ResultRequest) => {
+      if (request.kind === "search")
+        return api.search(request.query, request.viewport);
+      return loadPickCandidates(api, request.target);
+    },
     retry: false,
     gcTime: 0,
     onSuccess: (items, request) => {

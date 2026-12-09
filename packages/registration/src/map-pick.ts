@@ -55,8 +55,27 @@ export function distanceMeters(a: MapCoordinate, b: MapCoordinate): number {
 
 /**
  * 지도에서 고른 위치의 후보 중 바로 선택할 장소를 정한다.
- * 누른 가게 아이콘이 후보에 있으면 그 가게, 후보가 하나뿐이면 그 장소, 아니면 사용자가 고르도록 null.
+ * 가게 아이콘을 누른 경우 후보는 그 장소 하나다(Place ID로 조회).
+ * 누른 가게가 후보에 있으면 그 가게, 후보가 하나뿐이면 그 장소, 아니면 사용자가 고르도록 null.
  */
+/** 지도 선택에 필요한 API. 테스트에서 가짜 구현을 넣을 수 있게 좁혀 둔다. */
+export interface PickApi {
+  place(placeId: string): Promise<Place>;
+  nearby(target: MapPickTarget): Promise<Place[]>;
+}
+
+/**
+ * 지도에서 고른 위치의 후보를 불러온다.
+ * 가게 아이콘(Place ID가 있음)을 눌렀으면 그 장소 하나만 조회하고, 건물·빈 곳이면 주변 음식점을 찾는다.
+ * 아이콘의 장소는 카페·상점처럼 음식점 유형이 아니어도 사용자가 누른 곳이므로 그대로 보여준다.
+ */
+export async function loadPickCandidates(
+  api: PickApi,
+  target: MapPickTarget,
+): Promise<Place[]> {
+  return target.placeId ? [await api.place(target.placeId)] : api.nearby(target);
+}
+
 export function pickPreferred(
   results: readonly Place[],
   target: MapPickTarget,
