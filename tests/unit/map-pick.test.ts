@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createRegistrationApi,
   distanceMeters,
+  loadPickCandidates,
   mockPlaces,
   pickPreferred,
   readMapEvent,
@@ -286,4 +287,37 @@ test("앱·웹 공용 API는 위치를 쿼리로 보내고 응답 형식을 검�
     broken.nearby({ coordinate: { latitude: 37.5, longitude: 127 } }),
     /응답을 확인하지 못했어요/,
   );
+});
+
+test("가게 아이콘을 누르면 그 장소 하나만, 건물을 누르면 주변 음식점을 불러온다", async () => {
+  const calls: string[] = [];
+  const pickApi = {
+    async place(placeId: string) {
+      calls.push(`place:${placeId}`);
+      return place(placeId);
+    },
+    async nearby() {
+      calls.push("nearby");
+      return [place("a"), place("b")];
+    },
+  };
+  const coordinate = { latitude: 37.5, longitude: 127 };
+  const icon = await loadPickCandidates(pickApi, { coordinate, placeId: "cafe-1" });
+  assert.deepEqual(icon.map((p) => p.placeId), ["cafe-1"]);
+  assert.equal(pickPreferred(icon, { coordinate, placeId: "cafe-1" })?.placeId, "cafe-1");
+  const building = await loadPickCandidates(pickApi, { coordinate });
+  assert.deepEqual(building.map((p) => p.placeId), ["a", "b"]);
+  assert.deepEqual(calls, ["place:cafe-1", "nearby"]);
+});
+
+test("공용 API는 Place ID로 장소 하나를 조회하고 응답을 검증한다", async () => {
+  const urls: string[] = [];
+  const api = createRegistrationApi("", async (url) => {
+    urls.push(String(url));
+    return Response.json(cutlet);
+  });
+  assert.deepEqual(await api.place("places/abc 1"), cutlet);
+  assert.equal(urls[0], "/api/places/places%2Fabc%201");
+  const broken = createRegistrationApi("", async () => Response.json({ placeId: 1 }));
+  await assert.rejects(broken.place("x"), /장소 응답을 확인하지 못했어요/);
 });

@@ -143,6 +143,12 @@ export function createRegistrationApi(
         throw new Error("장소 검색 응답을 확인하지 못했어요.");
       return body;
     },
+    /** Place ID로 장소 하나의 표시 정보를 조회한다. 서버가 외부 API 사용량을 예약한다. */
+    async place(placeId: string): Promise<Place> {
+      const body = await request(`/api/places/${encodeURIComponent(placeId)}`);
+      if (!isPlace(body)) throw new Error("장소 응답을 확인하지 못했어요.");
+      return body;
+    },
     /** 지도에서 누른 위치 반경의 음식점. 서버가 외부 API 사용량을 예약한 뒤 조회한다. */
     async nearby(target: MapPickTarget): Promise<Place[]> {
       if (!validPickTarget(target))
