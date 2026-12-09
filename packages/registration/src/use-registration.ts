@@ -15,6 +15,7 @@ import {
   normalizeCategoryName,
   isSearchBlocked,
   type Place,
+  type Restaurant,
   type RegistrationApi,
   type Category,
   type EditableCategoryKind,
@@ -56,6 +57,12 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   const [newCategoryKind, setNewCategoryKind] =
     useState<EditableCategoryKind | null>(null);
   const [validationMessage, setValidationMessage] = useState("");
+  /** 선택한 장소의 저장 상태. undefined는 아직 확인 전, null은 저장하지 않은 장소 */
+  const [savedRestaurant, setSavedRestaurant] = useState<
+    Restaurant | null | undefined
+  >(undefined);
+  /** 장소 카드에서 카테고리를 고르는 중인지 */
+  const [editing, setEditing] = useState(false);
   const [searchNotice, setSearchNotice] = useState<RegistrationApiError | null>(
     null,
   );
@@ -88,7 +95,9 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     mutationKey: personalQueryKeys.registration(ownerId, "save"),
     mutationFn: api.save,
     retry: false,
-    onSuccess: () => {
+    onSuccess: (restaurant) => {
+      setSavedRestaurant(restaurant);
+      setEditing(false);
       void queryClient.invalidateQueries({
         queryKey: personalQueryKeys.catalog(ownerId),
       });
@@ -108,14 +117,17 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     }) => ({ restaurant: await api.findSaved(place.placeId), version }),
     retry: false,
     onSuccess: ({ restaurant, version }) => {
-      if (version === selectionVersion.current)
-        setSelectedCategoryIds(restaurant?.categories.map((c) => c.id) ?? []);
+      if (version !== selectionVersion.current) return;
+      setSavedRestaurant(restaurant);
+      setSelectedCategoryIds(restaurant?.categories.map((c) => c.id) ?? []);
     },
   });
   /** 선택 상태를 바꾼다. 호출 조건 확인은 호출하는 쪽에서 한다. */
   function choosePlace(place: Place) {
     const version = ++selectionVersion.current;
     setSelectedPlace(place);
+    setSavedRestaurant(undefined);
+    setEditing(false);
     setSelectedCategoryIds([]);
     setNewCategoryName("");
     setNewCategoryKind(null);
@@ -138,6 +150,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
       setHoveredId(null);
       selectionVersion.current++;
       setSelectedPlace(null);
+      setSavedRestaurant(undefined);
+      setEditing(false);
       setSelectedCategoryIds([]);
       setNewCategoryName("");
       setNewCategoryKind(null);
@@ -261,8 +275,44 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
       save.mutate({
         googlePlaceId: selectedPlace.placeId,
         categoryIds: selectedCategoryIds,
-        expectedUpdatedAt: existing.data?.restaurant?.updatedAt,
+        expectedUpdatedAt: savedRestaurant?.updatedAt,
       });
+  }
+  /** 카드에서 카테고리 고르기를 시작한다. 저장된 카테고리를 미리 선택해 둔다. */
+  function startEditing() {
+    if (busy || !selectedPlace || savedRestaurant === undefined) return;
+    setSelectedCategoryIds(savedRestaurant?.categories.map((c) => c.id) ?? []);
+    setNewCategoryName("");
+    setNewCategoryKind(null);
+    setValidationMessage("");
+    save.reset();
+    createCategory.reset();
+    setEditing(true);
+  }
+  /** 카테고리 고르기를 취소하고 저장된 상태로 되돌린다. */
+  function cancelEditing() {
+    if (busy) return;
+    setSelectedCategoryIds(savedRestaurant?.categories.map((c) => c.id) ?? []);
+    setNewCategoryName("");
+    setNewCategoryKind(null);
+    setValidationMessage("");
+    createCategory.reset();
+    setEditing(false);
+  }
+  /** 장소 카드를 닫고 후보 목록으로 돌아간다. 검색 결과는 그대로 둔다. */
+  function clearSelection() {
+    if (busy) return;
+    selectionVersion.current++;
+    setSelectedPlace(null);
+    setSavedRestaurant(undefined);
+    setEditing(false);
+    setSelectedCategoryIds([]);
+    setNewCategoryName("");
+    setNewCategoryKind(null);
+    setValidationMessage("");
+    save.reset();
+    createCategory.reset();
+    existing.reset();
   }
   function startAgain() {
     if (busy) return;
@@ -270,6 +320,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     setSearchInput("");
     setSubmittedQuery("");
     setSelectedPlace(null);
+    setSavedRestaurant(undefined);
+    setEditing(false);
     setSelectedCategoryIds([]);
     setNewCategoryName("");
     setNewCategoryKind(null);
@@ -302,6 +354,11 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     setSearchInput,
     submittedQuery,
     selectedPlace,
+    savedRestaurant,
+    editing,
+    startEditing,
+    cancelEditing,
+    clearSelection,
     selectedCategoryIds,
     newCategoryName,
     setNewCategoryName,
