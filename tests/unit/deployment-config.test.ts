@@ -66,23 +66,21 @@ test("cloud database rejects developer DB, unencrypted connections and invalid c
     }).includes("DATABASE_CERTIFICATE"),
   );
 });
-test("live mode requires separate Places and browser credentials plus bounded integer quotas", () => {
+test("live mode requires the public data key and map credentials plus bounded integer quotas", () => {
   const live = { ...safe, EXTERNAL_API_MODE: "live" };
-  assert.ok(errors(live).includes("PLACES_KEY"));
+  assert.ok(errors(live).includes("PUBLIC_DATA_KEY"));
   assert.ok(errors(live).includes("BROWSER_MAP_KEY"));
   const configured = {
     ...live,
-    GOOGLE_PLACES_ENABLED: "true",
-    GOOGLE_PLACES_API_KEY: "fixture-server-key",
+    PUBLIC_DATA_SERVICE_KEY: "fixture-public-data-key",
     GOOGLE_MAPS_BROWSER_ENABLED: "true",
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "fixture-browser-key",
   };
   assert.deepEqual(errors(configured), []);
   assert.ok(
-    errors({
-      ...configured,
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: configured.GOOGLE_PLACES_API_KEY,
-    }).includes("KEY_SEPARATION"),
+    errors({ ...configured, PUBLIC_DATA_SERVICE_KEY: "  " }).includes(
+      "PUBLIC_DATA_KEY",
+    ),
   );
   assert.ok(
     errors({ ...configured, API_MONTHLY_LIMIT: "999999" }).includes(

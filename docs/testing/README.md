@@ -1,6 +1,6 @@
 # 테스트 실행 가이드
 
-이 프로젝트의 테스트 종류와 실행 방법을 정리한다. 외부 Google API는 모의 제공자로 대체하고, 인증·소유권·사용량 한도는 실제 서버와 분리된 DB 스키마로 검증한다(`mock-strategy.md`).
+이 프로젝트의 테스트 종류와 실행 방법을 정리한다. 외부 공공데이터 API는 모의 제공자로 대체하고, 인증·소유권·사용량 한도는 실제 서버와 분리된 DB 스키마로 검증한다(`mock-strategy.md`).
 
 ## 한눈에 보기
 
@@ -38,7 +38,7 @@ node --import tsx --test tests/unit/map-pick.test.ts  # 파일 하나
 node --import tsx --test --test-name-pattern="Place ID" tests/unit/map-pick.test.ts  # 이름으로 골라서
 ```
 
-DB와 네트워크 없이 실행된다. Google 요청은 테스트가 넘긴 가짜 `fetch`나 모의 제공자(`mockGoogleFetch`)가 받는다.
+DB와 네트워크 없이 실행된다. 공공데이터 요청은 테스트가 넘긴 가짜 `fetch`나 모의 제공자(`mockStoreFetch`)가 받는다.
 
 ## 통합 테스트
 
@@ -101,7 +101,8 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 외부 API 사용량 한도·모니터링 (`docs/features/api-usage-limits.md`) | `usage-policy.test.ts`, `search-budget.test.ts` | `api-usage.test.ts` | `api-usage-admin.spec.ts`, `catalog.spec.ts`(동시 요청 한도) |
 | 지도에서 위치 눌러 장소 고르기 (`docs/features/map-place-pick.md`) | `map-pick.test.ts` | - | `map-place-pick.spec.ts` |
 | 장소 카드·내 맛집 탭 (`docs/features/place-detail-card.md`) | `saved-on-map.test.ts` | - | `place-detail-card.spec.ts` |
-| 지도 범위 검색 | `viewport-search.test.ts`, `msw-google-contract.test.ts` | - | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
+| 공공데이터 가게 정보 (`docs/features/public-data-stores.md`) | `public-data-store.test.ts` | `api-usage.test.ts` | `catalog.spec.ts`, `place-detail-card.spec.ts` |
+| 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts` | - | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 계정·보안·복구 | `admin-auth.test.ts`, `frontend-readiness.test.ts` | - | `account-security.spec.ts`, `mobile-ui/frontend-session.spec.ts` |
 | 저장·카테고리·소유권 | `registration-api.test.ts`, `personal-query-keys.test.ts` | `search-budget.test.ts`(마이그레이션) | `catalog.spec.ts` |
 | 배포 설정·보안 | `deployment-config.test.ts`, `private-response.test.ts`, `json-body.test.ts` | - | `deployment-security.spec.ts`, `backend-hardening.spec.ts` |
