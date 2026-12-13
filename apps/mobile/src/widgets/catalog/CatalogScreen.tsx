@@ -11,13 +11,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Link } from "expo-router";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import {
-  useQueries,
-  useQuery,
-  useQueryClient,
-  useMutation,
-} from "@tanstack/react-query";
-import { personalQueryKeys } from "@food-map/registration";
+  naverMapSearchUrl,
+  personalQueryKeys,
+  PLACE_DATA_CREDIT,
+} from "@food-map/registration";
 import { usePersonalAuth } from "../../shared/session";
 import type {
   Restaurant,
@@ -59,35 +58,25 @@ function Chip({
 }
 function SavedCard({
   item,
-  ownerId,
   onSelect,
   onEdit,
   onDelete,
 }: {
   item: Restaurant;
-  ownerId: string;
   onSelect: (p: Place) => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const place = useQuery({
-    queryKey: personalQueryKeys.place(ownerId, item.googlePlaceId),
-    queryFn: ({ signal }) => api.details(item.googlePlaceId, signal),
-    retry: false,
-    staleTime: Infinity,
-    gcTime: 0,
-  });
+  // 가게 정보는 저장할 때 남긴 값이다. 공공데이터 전환 전 Google 행은 정보가 없다.
+  const place = item.place;
   return (
     <View style={s.card}>
-      <Text style={s.h2}>
-        {place.data?.name ?? "장소 정보를 확인하고 있어요"}
+      <Text style={s.h2}>{place?.name ?? "이전 Google 장소"}</Text>
+      <Text style={s.muted}>
+        {place
+          ? [place.address, place.category].filter(Boolean).join(" · ")
+          : "공공데이터 가게로 다시 저장하면 지도에서 볼 수 있어요."}
       </Text>
-      <Text style={s.muted}>{place.data?.address}</Text>
-      {place.isError && (
-        <Feedback error onRetry={() => void place.refetch()}>
-          {place.error.message}
-        </Feedback>
-      )}
       <View style={s.row}>
         {item.categories.map((c) => (
           <Text key={c.id} style={s.tag}>
@@ -98,38 +87,24 @@ function SavedCard({
       <View style={s.row}>
         <ActionButton
           label="지도에서 보기"
-          disabled={!place.data}
-          onPress={() => place.data && onSelect(place.data)}
+          disabled={!place?.location}
+          onPress={() => place && onSelect(place)}
         />
         <ActionButton label="수정" secondary onPress={onEdit} />
         <ActionButton label="삭제" secondary onPress={onDelete} />
       </View>
-      <ActionButton
-        label="Google 지도 열기"
-        secondary
-        onPress={() => {
-          void Linking.openURL(
-            `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.data?.name ?? item.googlePlaceId)}&query_place_id=${encodeURIComponent(item.googlePlaceId)}`,
-          );
-        }}
-      />
-      <Text
-        style={[s.muted, { fontSize: 14, fontWeight: "400", color: "#4e5968" }]}
-      >
-        Google Maps
-      </Text>
-      {place.data?.attributions?.map((a) => (
-        <Text
-          key={a.providerUri ?? a.provider}
-          style={s.muted}
-          onPress={() => {
-            if (a.providerUri?.startsWith("https://"))
-              void Linking.openURL(a.providerUri);
-          }}
-        >
-          {a.provider}
-        </Text>
-      ))}
+      {place && (
+        <>
+          <ActionButton
+            label="네이버 지도에서 열기"
+            secondary
+            onPress={() => {
+              void Linking.openURL(naverMapSearchUrl(place));
+            }}
+          />
+          <Text style={s.muted}>가게 정보 제공 {PLACE_DATA_CREDIT}</Text>
+        </>
+      )}
     </View>
   );
 }
@@ -168,17 +143,9 @@ export function CatalogScreen({ mode }: { mode: "saved" | "categories" }) {
     enabled: mode === "saved",
     retry: false,
   });
-  const places = useQueries({
-    queries: (list.data?.items || []).map((item) => ({
-      queryKey: personalQueryKeys.place(ownerId, item.googlePlaceId),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        api.details(item.googlePlaceId, signal),
-      retry: false,
-      staleTime: Infinity,
-      gcTime: 0,
-    })),
-  });
-  const mapPlaces = places.flatMap((q) => (q.data ? [q.data] : []));
+  const mapPlaces = (list.data?.items || []).flatMap((item) =>
+    item.place?.location ? [item.place] : [],
+  );
   const mutation = useMutation({
     mutationFn: async () =>
       category
@@ -348,7 +315,6 @@ export function CatalogScreen({ mode }: { mode: "saved" | "categories" }) {
             )}
             {list.data?.items.map((item) => (
               <SavedCard
-                ownerId={ownerId}
                 key={item.id + item.updatedAt}
                 item={item}
                 onSelect={(p) => {

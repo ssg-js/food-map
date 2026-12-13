@@ -1802,3 +1802,30 @@ button:disabled[aria-pressed="true"] {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+
+/* 공공데이터 가게 정보: 업종·건물·층, 같은 건물의 다른 맛집 */
+.candidate-category,
+.place-detail-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+.place-detail-building {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.place-detail-building h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.place-detail-building-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.place-detail-building-list .text-button {
+  padding: 0;
+  text-align: left;
+}

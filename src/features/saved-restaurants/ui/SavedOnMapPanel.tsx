@@ -1,5 +1,9 @@
 "use client";
-import type { Category, Place } from "@food-map/registration";
+import {
+  PLACE_DATA_CREDIT,
+  type Category,
+  type Place,
+} from "@food-map/registration";
 import type { FilterGroup, SavedOnMap } from "../hooks/useSavedOnMap";
 
 const GROUPS: readonly {
@@ -113,10 +117,12 @@ export function SavedOnMapPanel({
             </div>
           ) : (
             <ul className="candidate-list">
-              {saved.saved.map(({ restaurant, place, isError }) => (
+              {saved.saved.map(({ restaurant, place }) => (
                 <li
                   key={restaurant.id}
-                  onMouseEnter={() => onHover(restaurant.googlePlaceId)}
+                  onMouseEnter={() =>
+                    onHover(restaurant.placeId ?? restaurant.id)
+                  }
                   onMouseLeave={() => onHover(null)}
                 >
                   <button
@@ -124,15 +130,13 @@ export function SavedOnMapPanel({
                     className="candidate-row saved-row"
                     disabled={!place}
                     onClick={() => place && onSelect(place)}
-                    onFocus={() => onHover(restaurant.googlePlaceId)}
+                    onFocus={() => onHover(restaurant.placeId ?? restaurant.id)}
                     onBlur={() => onHover(null)}
                   >
                     <span className="candidate-copy">
                       <span className="candidate-name">
                         {place?.name ??
-                          (isError
-                            ? "장소 정보를 불러오지 못했어요"
-                            : "불러오는 중")}
+                          "이전 Google 장소 · 다시 저장이 필요해요"}
                       </span>
                       <span className="candidate-address">
                         {place?.address}
@@ -170,12 +174,7 @@ export function SavedOnMapPanel({
               </button>
             </nav>
           )}
-          <p className="provider-credit">
-            장소 정보 제공{" "}
-            <span className="google-maps-credit" translate="no">
-              Google Maps
-            </span>
-          </p>
+          <p className="provider-credit">가게 정보 제공 {PLACE_DATA_CREDIT}</p>
         </>
       )}
     </div>
