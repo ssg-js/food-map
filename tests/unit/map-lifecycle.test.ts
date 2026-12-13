@@ -203,6 +203,9 @@ test("핀 아이콘은 중심이 좌표에 오도록 크기의 절반을 기준�
   ] as const) {
     const icon = markerIcon(api, kind, active);
     const size = Number(icon.content.match(/width:(\d+)px/)![1]);
-    assert.deepEqual(icon.anchor, { x: size / 2, y: size / 2 });
+    assert.deepEqual(
+      { x: icon.anchor.x, y: icon.anchor.y },
+      { x: size / 2, y: size / 2 },
+    );
   }
 });
