@@ -28,7 +28,7 @@ export type PointProps = {
   centerRevision?: number;
   points?: MapPoint[];
   onSelect?: (id: string) => void;
-  /** 지도 빈 곳·건물·가게 아이콘을 눌렀을 때. 핀을 누른 경우는 onSelect로 간다. */
+  /** 지도에 표시된 장소 아이콘(POI)을 눌렀을 때. 건물·빈 곳 클릭은 무시하고, 우리 핀은 onSelect로 간다. */
   onPick?: (target: MapPickTarget) => void;
 };
 function LivePointMap({
@@ -165,12 +165,9 @@ function LivePointMap({
   useEffect(() => {
     const map = provider.current;
     if (!ready || !map || !onPick) return;
-    const pick = (e: { coordinate: MapCoordinate; placeId?: string }) =>
-      onPick(
-        e.placeId
-          ? { coordinate: e.coordinate, placeId: e.placeId }
-          : { coordinate: e.coordinate },
-      );
+    const pick = (e: { coordinate: MapCoordinate; placeId?: string }) => {
+      if (e.placeId) onPick({ placeId: e.placeId, coordinate: e.coordinate });
+    };
     map.on("click", pick);
     return () => map.off("click", pick);
   }, [ready, onPick]);

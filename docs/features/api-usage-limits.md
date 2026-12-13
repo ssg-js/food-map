@@ -35,7 +35,7 @@ live 모드에서 장소 검색이 항상 막혔다. 검색할 때마다 `Google
 | `API_USAGE_WARN_RATIO` | 0.8 | 경고 비율 |
 | `API_ALLOW_PAID_USAGE` | false | live 월 한도 4500 초과 허용 |
 
-집계 ID는 `{mode}:{api}:{scope}:{period}`다. `api`는 `ALL`(합계), `SEARCH`, `DETAILS`, `NEARBY`, `{API}_FAILED`, `scope`는 `global` 또는 `user:{id}`다.
+집계 ID는 `{mode}:{api}:{scope}:{period}`다. `api`는 `ALL`(합계), `SEARCH`, `DETAILS`, `{API}_FAILED`, `scope`는 `global` 또는 `user:{id}`다.
 
 서버 로그 이벤트(JSON 한 줄): `api_usage_warning`, `api_usage_blocked`, `api_usage_unconfigured`, `api_request_failed`. 검색어·장소명·계정 정보는 남기지 않는다.
 

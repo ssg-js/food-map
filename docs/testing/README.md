@@ -35,7 +35,7 @@ npx playwright install chromium   # 제품·앱 화면 테스트를 처음 돌�
 ```bash
 npm test                                              # 전체
 node --import tsx --test tests/unit/map-pick.test.ts  # 파일 하나
-node --import tsx --test --test-name-pattern="주변 검색" tests/unit/map-pick.test.ts  # 이름으로 골라서
+node --import tsx --test --test-name-pattern="Place ID" tests/unit/map-pick.test.ts  # 이름으로 골라서
 ```
 
 DB와 네트워크 없이 실행된다. Google 요청은 테스트가 넘긴 가짜 `fetch`나 모의 제공자(`mockGoogleFetch`)가 받는다.

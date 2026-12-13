@@ -1779,3 +1779,26 @@ button:disabled[aria-pressed="true"] {
   gap: 8px;
   margin: 12px 0;
 }
+
+/* 모의 지도의 장소 아이콘(실제 지도의 POI를 흉내 냄) */
+.mock-poi {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #ff8a3d;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 25%);
+  font-size: 13px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.mock-poi:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

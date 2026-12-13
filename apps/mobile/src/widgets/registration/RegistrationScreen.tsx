@@ -350,8 +350,8 @@ export function RegistrationScreen() {
                 <Text style={s.emptyTitle}>기억하고 싶은 맛집이 있나요?</Text>
                 <Text style={s.emptyDescription}>
                   장소를 검색하고 카테고리를 붙여보세요.{"\n"}검색 결과에서
-                  이름과 주소를 확인할 수 있어요.{"\n"}지도에서 가게나 건물을
-                  눌러도 주변 음식점을 찾아요.
+                  이름과 주소를 확인할 수 있어요.{"\n"}지도에 표시된 가게
+                  아이콘을 눌러도 그 장소를 고를 수 있어요.
                 </Text>
               </View>
             )}
@@ -386,9 +386,8 @@ export function RegistrationScreen() {
                   </View>
                   {flow.search.data.length === 0 ? (
                     <Feedback>
-                      {flow.resultSource === "pick"
-                        ? "이 위치 주변에 음식점이 없어요. 가게나 건물을 조금 더 정확히 눌러보세요."
-                        : "일치하는 장소가 없어요. 지역명과 맛집 이름을 함께 검색해보세요."}
+                      일치하는 장소가 없어요. 지역명과 맛집 이름을 함께
+                      검색해보세요.
                     </Feedback>
                   ) : (
                     <View>

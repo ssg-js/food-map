@@ -11,7 +11,7 @@ import {
 } from "./usage-policy";
 
 /** 한도를 차지하는 외부 API 종류 */
-export type ExternalApi = "SEARCH" | "DETAILS" | "NEARBY";
+export type ExternalApi = "SEARCH" | "DETAILS";
 /** 모든 외부 API가 함께 쓰는 한도 */
 const TOTAL = "ALL";
 const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 } as const;
