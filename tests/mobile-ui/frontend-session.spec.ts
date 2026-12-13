@@ -58,14 +58,14 @@ test("saved map keeps a fixed private URL while selecting places and returning t
     categoryId = (await response.json()).id;
   }
   expect(categoryId).toBeTruthy();
-  for (const googlePlaceId of ["mock-seongsu-cutlet", "mock-seongsu-pasta"]) {
+  for (const placeId of ["mock-seongsu-cutlet", "mock-seongsu-pasta"]) {
     const existing = await (
-      await page.request.get(`/api/restaurants?placeId=${googlePlaceId}`)
+      await page.request.get(`/api/restaurants?placeId=${placeId}`)
     ).json();
     const response = await page.request.post("/api/restaurants", {
       headers: { Origin: "http://127.0.0.1:3200" },
       data: {
-        googlePlaceId,
+        placeId,
         categoryIds: [categoryId],
         ...(existing?.updatedAt
           ? { expectedUpdatedAt: existing.updatedAt }

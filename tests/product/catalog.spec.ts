@@ -105,18 +105,31 @@ test("owner isolation, category rules, conflict and safe delete", async ({
     food = await category(request, "FOOD");
   const other = await playwright.request.newContext({ baseURL: origin });
   await login(other, "testb");
-  const placeId = `personal-${Date.now()}`;
+  // 저장은 서버가 공공데이터(모의)에서 가게를 확인하므로 모의 가게를 쓴다. 이전 실행의 저장은 먼저 지운다.
+  const placeId = "mock-gangnam-noodle";
+  const previous = await (
+    await request.get(`/api/restaurants?placeId=${placeId}`)
+  ).json();
+  if (previous)
+    expect(
+      (
+        await request.delete(
+          `/api/restaurants/${previous.id}?version=${previous.updatedAt}`,
+          { headers: { Origin: origin } },
+        )
+      ).status(),
+    ).toBe(204);
   expect(
     (
       await request.post("/api/restaurants", {
         headers: { Origin: origin },
-        data: { googlePlaceId: placeId, categoryIds: [] },
+        data: { placeId: placeId, categoryIds: [] },
       })
     ).status(),
   ).toBe(400);
   const saved = await request.post("/api/restaurants", {
     headers: { Origin: origin },
-    data: { googlePlaceId: placeId, categoryIds: [cat.id] },
+    data: { placeId: placeId, categoryIds: [cat.id] },
   });
   expect(saved.status(), await saved.text()).toBe(200);
   const item = await saved.json();
@@ -152,7 +165,7 @@ test("owner isolation, category rules, conflict and safe delete", async ({
     (
       await other.post("/api/restaurants", {
         headers: { Origin: origin },
-        data: { googlePlaceId: placeId, categoryIds: [cat.id] },
+        data: { placeId: placeId, categoryIds: [cat.id] },
       })
     ).status(),
   ).toBe(400);
@@ -207,7 +220,7 @@ test("owner isolation, category rules, conflict and safe delete", async ({
   ).toBe(204);
   await other.dispose();
 });
-test("mock Google search, three-group filter, map and responsive UI", async ({
+test("mock store search, three-group filter, map and responsive UI", async ({
   page,
 }, info) => {
   await login(page.request);
@@ -223,7 +236,7 @@ test("mock Google search, three-group filter, map and responsive UI", async ({
       await page.request.post("/api/restaurants", {
         headers: { Origin: origin },
         data: {
-          googlePlaceId: pasta,
+          placeId: pasta,
           categoryIds: [food.id, purpose.id],
           expectedUpdatedAt: previousPasta?.updatedAt,
         },
@@ -239,7 +252,7 @@ test("mock Google search, three-group filter, map and responsive UI", async ({
       await page.request.post("/api/restaurants", {
         headers: { Origin: origin },
         data: {
-          googlePlaceId: id,
+          placeId: id,
           categoryIds: [food.id, dish.id, purpose.id],
           expectedUpdatedAt: old?.updatedAt,
         },

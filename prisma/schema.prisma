@@ -14,8 +14,23 @@ datasource db {
 }
 
 model Restaurant {
-  id            String   @id @default(cuid())
-  googlePlaceId String
+  id            String    @id @default(cuid())
+  /// 이전 Google Place ID. 2026-12-13 공공데이터 전환 전에 저장한 행에만 있다(읽기 전용).
+  googlePlaceId String?
+  /// 공공데이터 상가업소번호(bizesId)
+  storeId       String?
+  /// 저장 시점의 공공데이터 가게 정보(저장 허용 데이터)
+  name          String?
+  address       String?
+  latitude      Float?
+  longitude     Float?
+  /// 상권업종 소분류명
+  category      String?
+  /// 건물관리번호(같은 건물 가게 조회에 쓴다)
+  buildingId    String?
+  buildingName  String?
+  floor         String?
+  snapshotAt    DateTime?
   ownerId       String
   owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   createdAt     DateTime @default(now())
@@ -24,6 +39,7 @@ model Restaurant {
   categories RestaurantCategory[]
 
   @@unique([ownerId, googlePlaceId])
+  @@unique([ownerId, storeId])
   @@unique([ownerId, id])
   @@index([ownerId, createdAt])
 }

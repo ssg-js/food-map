@@ -52,7 +52,7 @@ test.beforeEach(async () => {
   const db = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
   try {
     await db.restaurant.deleteMany({
-      where: { ownerId: "testb", googlePlaceId: PLACE_ID },
+      where: { ownerId: "testb", storeId: PLACE_ID },
     });
   } finally {
     await db.$disconnect();
@@ -132,7 +132,7 @@ test("내 맛집 탭에서 카테고리로 거르면 저장한 맛집이 목록�
   const categoryId = categories.find((c) => c.name === purpose)!.id;
   const saved = await page.request.post("/api/restaurants", {
     headers: { Origin: origin },
-    data: { googlePlaceId: PLACE_ID, categoryIds: [categoryId] },
+    data: { placeId: PLACE_ID, categoryIds: [categoryId] },
   });
   expect(saved.status()).toBe(200);
 

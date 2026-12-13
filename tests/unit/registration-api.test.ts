@@ -38,18 +38,18 @@ test("category normalization matches backend and save requires at least one cate
     requests.push({ path: String(path), body: JSON.parse(String(init?.body)) });
     return String(path).includes("categories")
       ? Response.json({ id: "c", name: "혼자 먹기", kind: "PURPOSE" })
-      : Response.json({ id: "r", googlePlaceId: "p", categories: [] });
+      : Response.json({ id: "r", placeId: "p", place: null, categories: [] });
   });
   assert.equal(normalizeCategoryName("  혼자   먹기  "), "혼자 먹기");
   await api.createCategory({ name: "  혼자   먹기  ", kind: "PURPOSE" });
   await assert.rejects(
-    api.save({ googlePlaceId: "p", categoryIds: [] }),
+    api.save({ placeId: "p", categoryIds: [] }),
     /하나 이상/,
   );
-  await api.save({ googlePlaceId: "p", categoryIds: ["c"] });
+  await api.save({ placeId: "p", categoryIds: ["c"] });
   assert.deepEqual(requests[0].body, { name: "혼자 먹기", kind: "PURPOSE" });
   assert.deepEqual(requests[1].body, {
-    googlePlaceId: "p",
+    placeId: "p",
     categoryIds: ["c"],
   });
 });

@@ -2,9 +2,19 @@ import { privateJson } from "./private-response";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./prisma";
+import type { Place } from "@food-map/registration";
 export const catalogSelect = {
   id: true,
   googlePlaceId: true,
+  storeId: true,
+  name: true,
+  address: true,
+  latitude: true,
+  longitude: true,
+  category: true,
+  buildingId: true,
+  buildingName: true,
+  floor: true,
   updatedAt: true,
   categories: {
     select: {
@@ -28,10 +38,40 @@ export const categoryInput = z.object({
   kind: z.enum(["FOOD", "PURPOSE", "DISH"]),
   expectedUpdatedAt: versionSchema,
 });
-export function flattenRestaurant(
-  row: Prisma.RestaurantGetPayload<{ select: typeof catalogSelect }>,
-) {
-  return { ...row, categories: row.categories.map((r) => r.category) };
+type CatalogRow = Prisma.RestaurantGetPayload<{ select: typeof catalogSelect }>;
+
+/** 저장해 둔 공공데이터 가게 정보를 공용 Place로 만든다. 이전 Google 행은 null. */
+export function storedPlace(row: CatalogRow): Place | null {
+  if (
+    !row.storeId ||
+    !row.name ||
+    row.latitude === null ||
+    row.longitude === null
+  )
+    return null;
+  const place: Place = {
+    placeId: row.storeId,
+    name: row.name,
+    address: row.address ?? "",
+    location: { latitude: row.latitude, longitude: row.longitude },
+  };
+  if (row.category) place.category = row.category;
+  if (row.buildingId) place.buildingId = row.buildingId;
+  if (row.buildingName) place.buildingName = row.buildingName;
+  if (row.floor) place.floor = row.floor;
+  return place;
+}
+
+/** API 응답 모양. placeId는 공공데이터 가게 번호이고, 이전 Google 행은 placeId·place가 null이다. */
+export function flattenRestaurant(row: CatalogRow) {
+  return {
+    id: row.id,
+    placeId: row.storeId,
+    place: storedPlace(row),
+    legacy: !row.storeId && !!row.googlePlaceId,
+    updatedAt: row.updatedAt,
+    categories: row.categories.map((r) => r.category),
+  };
 }
 export function apiError(error: unknown) {
   if (
