@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "../prisma";
-import { externalMode } from "./provider";
+import { externalMode } from "../public-data/provider";
 import { SearchBlockedError } from "./search-budget";
 import {
   evaluateUsage,
@@ -11,7 +11,8 @@ import {
 } from "./usage-policy";
 
 /** 한도를 차지하는 외부 API 종류 */
-export type ExternalApi = "SEARCH" | "DETAILS";
+/** 한도를 차지하는 외부 API 종류(공공데이터 상가정보: 사각형 검색, 단일 가게, 건물 단위) */
+export type ExternalApi = "SEARCH" | "DETAILS" | "BUILDING";
 /** 모든 외부 API가 함께 쓰는 한도 */
 const TOTAL = "ALL";
 const TRANSACTION_OPTIONS = { maxWait: 5000, timeout: 10000 } as const;

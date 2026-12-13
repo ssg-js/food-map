@@ -13,6 +13,9 @@ export const personalQueryKeys = {
     [...owner(ownerId), "catalog", filters] as const,
   place: (ownerId: string, placeId: string) =>
     [...owner(ownerId), "place-live", placeId] as const,
+  /** 같은 건물(건물관리번호)의 음식점 */
+  building: (ownerId: string, buildingId: string) =>
+    [...owner(ownerId), "building", buildingId] as const,
   session: (ownerId: string) => [...owner(ownerId), "session"] as const,
   registration: (
     ownerId: string,

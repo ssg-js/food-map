@@ -8,7 +8,6 @@ import {
   readMapEvent,
   readMapState,
 } from "../../packages/registration/src/index";
-import { handlePlaceSearch } from "../../src/shared/lib/google-places/search-handler";
 const area = { south: 37.54, west: 127.04, north: 37.55, east: 127.06 };
 test("invalid, empty and inverted latitude bounds are rejected; dateline is supported", () => {
   for (const v of [
@@ -33,85 +32,6 @@ test("invalid, empty and inverted latitude bounds are rejected; dateline is supp
   assert.equal(
     inViewport({ latitude: 37.545, longitude: Infinity }, area),
     false,
-  );
-});
-test("missing or invalid viewport never reserves quota or calls Google", async () => {
-  for (const bounds of [
-    undefined,
-    "oops",
-    JSON.stringify({ ...area, north: 0 }),
-  ]) {
-    let reserved = 0,
-      calls = 0;
-    const q = new URLSearchParams({
-      q: "돈카츠",
-      ...(bounds ? { bounds } : {}),
-    });
-    const r = await handlePlaceSearch(
-      new Request(`http://localhost/api/places/search?${q}`),
-      {
-        enabled: true,
-        apiKey: "test",
-        reserve: async () => {
-          reserved++;
-        },
-        fetcher: async () => {
-          calls++;
-          return Response.json({});
-        },
-      },
-    );
-    assert.equal(r.status, 400);
-    assert.equal(reserved, 0);
-    assert.equal(calls, 0);
-  }
-});
-test("Google rectangle uses viewport and returned places are filtered by coordinates", async () => {
-  const q = new URLSearchParams({
-    q: "성수 돈카츠",
-    bounds: JSON.stringify(area),
-  });
-  const response = await handlePlaceSearch(
-    new Request(`http://localhost/api/places/search?${q}`),
-    {
-      enabled: true,
-      apiKey: "test",
-      reserve: async () => {},
-      fetcher: async (_, init) => {
-        const body = JSON.parse(String(init?.body));
-        assert.deepEqual(body.locationRestriction, {
-          rectangle: {
-            low: { latitude: area.south, longitude: area.west },
-            high: { latitude: area.north, longitude: area.east },
-          },
-        });
-        assert.equal(body.includedType, "restaurant");
-        const item = {
-          displayName: { text: "fixture" },
-          formattedAddress: "서울",
-        };
-        return Response.json({
-          places: [
-            {
-              ...item,
-              id: "inside",
-              location: { latitude: 37.545, longitude: 127.05 },
-            },
-            {
-              ...item,
-              id: "outside",
-              location: { latitude: 37.5, longitude: 127.05 },
-            },
-            { ...item, id: "no-coordinate" },
-          ],
-        });
-      },
-    },
-  );
-  assert.equal(response.status, 200);
-  assert.deepEqual(
-    (await response.json()).map((p: { placeId: string }) => p.placeId),
-    ["inside"],
   );
 });
 test("mock viewport changes with zoom and ignores tiny bounds jitter", () => {

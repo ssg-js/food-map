@@ -1,4 +1,4 @@
-import { externalMode } from "@/shared/lib/google-places/provider";
+import { externalMode } from "@/shared/lib/public-data/provider";
 import { NextResponse } from "next/server";
 import { prisma } from "@/shared/lib/prisma";
 import { isAdmin, privateHeaders } from "@/shared/lib/admin-access";

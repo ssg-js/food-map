@@ -7,8 +7,6 @@ import {
   usageStatus,
   type UsageLimits,
 } from "../../src/shared/lib/google-places/usage-policy";
-import { handlePlaceSearch } from "../../src/shared/lib/google-places/search-handler";
-import { SearchBlockedError } from "../../src/shared/lib/google-places/search-budget";
 import { inspectDeployment } from "../../src/shared/config/deployment";
 
 const limits: UsageLimits = {
@@ -63,13 +61,23 @@ test("잘못된 한도 설정은 이름과 함께 오류로 돌려준다", () =>
   ]) {
     const result = readUsageLimits({ [name]: value }, "mock");
     assert.equal(result.ok, false, `${name}=${value}`);
-    if (!result.ok) assert.deepEqual(result.errors.map((e) => e.name), [name]);
+    if (!result.ok)
+      assert.deepEqual(
+        result.errors.map((e) => e.name),
+        [name],
+      );
   }
 });
 
 test("live 월 한도가 4500회를 넘으면 유료 사용을 명시해야 한다", () => {
-  assert.equal(readUsageLimits({ API_MONTHLY_LIMIT: "10000" }, "mock").ok, true);
-  assert.equal(readUsageLimits({ API_MONTHLY_LIMIT: "10000" }, "live").ok, false);
+  assert.equal(
+    readUsageLimits({ API_MONTHLY_LIMIT: "10000" }, "mock").ok,
+    true,
+  );
+  assert.equal(
+    readUsageLimits({ API_MONTHLY_LIMIT: "10000" }, "live").ok,
+    false,
+  );
   assert.equal(
     readUsageLimits(
       { API_MONTHLY_LIMIT: "10000", API_ALLOW_PAID_USAGE: "true" },
@@ -80,7 +88,10 @@ test("live 월 한도가 4500회를 넘으면 유료 사용을 명시해야 한�
 });
 
 test("모든 한도 아래면 허용하고, 경고 비율을 넘는 한도를 알려준다", () => {
-  assert.deepEqual(evaluateUsage(zero, limits), { allowed: true, warnings: [] });
+  assert.deepEqual(evaluateUsage(zero, limits), {
+    allowed: true,
+    warnings: [],
+  });
   const decision = evaluateUsage(
     { global: { day: 7, month: 10 }, user: { day: 3, month: 10 } },
     limits,
@@ -96,14 +107,20 @@ test("모든 한도 아래면 허용하고, 경고 비율을 넘는 한도를 �
 
 test("한도에 도달하면 막고, 계정 한도를 전체 한도보다 먼저 알려준다", () => {
   assert.deepEqual(
-    evaluateUsage({ global: { day: 10, month: 10 }, user: { day: 5, month: 5 } }, limits),
+    evaluateUsage(
+      { global: { day: 10, month: 10 }, user: { day: 5, month: 5 } },
+      limits,
+    ),
     {
       allowed: false,
       exceeded: { scope: "user", window: "day", used: 5, limit: 5 },
     },
   );
   assert.deepEqual(
-    evaluateUsage({ global: { day: 1, month: 100 }, user: { day: 1, month: 1 } }, limits),
+    evaluateUsage(
+      { global: { day: 1, month: 100 }, user: { day: 1, month: 1 } },
+      limits,
+    ),
     {
       allowed: false,
       exceeded: { scope: "global", window: "month", used: 100, limit: 100 },
@@ -124,15 +141,17 @@ test("관리자 상태는 비활성·설정 오류·차단·경고·정상을 �
 });
 
 test("집계 ID는 mode·API·범위·기간 순서다", () => {
-  assert.equal(usageId("live", "ALL", "user:u1", "2026-12-08"), "live:ALL:user:u1:2026-12-08");
+  assert.equal(
+    usageId("live", "ALL", "user:u1", "2026-12-08"),
+    "live:ALL:user:u1:2026-12-08",
+  );
 });
 
 test("배포 설정 검사와 사용량 정책이 같은 한도 설정을 같은 결과로 판단한다", () => {
   const base = {
     DEPLOYMENT_ENV: "local",
     EXTERNAL_API_MODE: "live",
-    GOOGLE_PLACES_ENABLED: "true",
-    GOOGLE_PLACES_API_KEY: "fixture-server-key",
+    PUBLIC_DATA_SERVICE_KEY: "fixture-public-data-key",
     GOOGLE_MAPS_BROWSER_ENABLED: "true",
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "fixture-browser-key",
   };
@@ -164,68 +183,5 @@ test("배포 설정 검사와 사용량 정책이 같은 한도 설정을 같은
       policy.ok ? [] : policy.errors.map((e) => e.name).sort(),
       JSON.stringify(sample),
     );
-  }
-});
-
-const bounds = { south: 37, west: 126, north: 38, east: 128 };
-const searchRequest = () =>
-  new Request(
-    `http://localhost/api/places/search?${new URLSearchParams({ q: "성수", bounds: JSON.stringify(bounds) })}`,
-  );
-
-test("외부 검색이 실패하면 실패 횟수를 한 번 기록하고, 성공·차단은 기록하지 않는다", async () => {
-  const cases: {
-    name: string;
-    reserve: () => Promise<void>;
-    fetcher: typeof fetch;
-    failures: number;
-  }[] = [
-    {
-      name: "provider 500",
-      reserve: async () => {},
-      fetcher: async () => new Response("", { status: 500 }),
-      failures: 1,
-    },
-    {
-      name: "provider 429",
-      reserve: async () => {},
-      fetcher: async () => new Response("", { status: 429 }),
-      failures: 1,
-    },
-    {
-      name: "network error",
-      reserve: async () => {},
-      fetcher: async () => {
-        throw new TypeError("fetch failed");
-      },
-      failures: 1,
-    },
-    {
-      name: "blocked by limit",
-      reserve: async () => {
-        throw new SearchBlockedError("SEARCH_LIMIT_REACHED", "차단");
-      },
-      fetcher: async () => Response.json({ places: [] }),
-      failures: 0,
-    },
-    {
-      name: "success",
-      reserve: async () => {},
-      fetcher: async () => Response.json({ places: [] }),
-      failures: 0,
-    },
-  ];
-  for (const c of cases) {
-    let failures = 0;
-    await handlePlaceSearch(searchRequest(), {
-      enabled: true,
-      apiKey: "test",
-      reserve: c.reserve,
-      fetcher: c.fetcher,
-      onFailure: async () => {
-        failures++;
-      },
-    });
-    assert.equal(failures, c.failures, c.name);
   }
 });

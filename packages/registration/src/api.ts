@@ -1,12 +1,23 @@
 import type { MapViewport } from "./viewport";
 import { sessionHeaders } from "./session";
+/** 가게 정보. 출처는 공공데이터(소상공인시장진흥공단 상가(상권)정보)다. */
 export interface Place {
+  /** 상가업소번호(bizesId) */
   placeId: string;
+  /** 상호명(지점명이 있으면 함께) */
   name: string;
+  /** 도로명 주소(없으면 지번 주소) */
   address: string;
   location?: { latitude: number; longitude: number };
-  attributions?: { provider?: string; providerUri?: string }[];
+  /** 상권업종 소분류명. 예: 돈가스 전문점 */
+  category?: string;
+  /** 건물관리번호. 같은 건물 가게 조회에 쓴다. */
+  buildingId?: string;
+  buildingName?: string;
+  floor?: string;
 }
+/** 화면에 표시하는 가게 정보 출처 */
+export const PLACE_DATA_CREDIT = "소상공인시장진흥공단 상가(상권)정보";
 export type CategoryKind = "FOOD" | "PURPOSE" | "DISH" | "UNCLASSIFIED";
 export type EditableCategoryKind = Exclude<CategoryKind, "UNCLASSIFIED">;
 export interface Category {
@@ -18,13 +29,19 @@ export interface Category {
 }
 export interface Restaurant {
   id: string;
-  googlePlaceId: string;
+  /** 공공데이터 상가업소번호. 공공데이터 전환 전 Google 장소로 저장한 행은 null */
+  placeId: string | null;
+  /** 저장할 때 남긴 가게 정보. 이전 Google 행은 null */
+  place: Place | null;
+  /** 공공데이터 전환 전 Google 장소로 저장한 행 */
+  legacy?: boolean;
   updatedAt?: string;
   categories: Category[];
 }
 export interface SaveInput {
   expectedUpdatedAt?: string;
-  googlePlaceId: string;
+  /** 공공데이터 상가업소번호. 처음 저장할 때 서버가 가게 정보를 다시 받아 남긴다. */
+  placeId: string;
   categoryIds: string[];
 }
 export const MIN_SEARCH_LENGTH = 2;
@@ -55,7 +72,8 @@ function isRestaurant(value: unknown): value is Restaurant {
   return (
     record(value) &&
     typeof value.id === "string" &&
-    typeof value.googlePlaceId === "string" &&
+    (value.placeId === null || typeof value.placeId === "string") &&
+    (value.place === null || isPlace(value.place)) &&
     Array.isArray(value.categories) &&
     value.categories.every(isCategory)
   );
@@ -85,7 +103,7 @@ export function isSearchBlocked(error: unknown): error is RegistrationApiError {
   );
 }
 
-/** Same DTO contract for web and native. No Google content is persisted on device. */
+/** 웹과 앱이 같은 DTO 계약을 쓴다. */
 export function createRegistrationApi(
   baseUrl = "",
   fetcher: typeof fetch = fetch,
@@ -143,6 +161,15 @@ export function createRegistrationApi(
       return body;
     },
     /** Place ID로 장소 하나의 표시 정보를 조회한다. 서버가 외부 API 사용량을 예약한다. */
+    /** 같은 건물(건물관리번호)에 있는 음식점 */
+    async building(buildingId: string): Promise<Place[]> {
+      const body = await request(
+        `/api/places/building/${encodeURIComponent(buildingId)}`,
+      );
+      if (!Array.isArray(body) || !body.every(isPlace))
+        throw new Error("같은 건물 가게 응답을 확인하지 못했어요.");
+      return body;
+    },
     async place(placeId: string): Promise<Place> {
       const body = await request(`/api/places/${encodeURIComponent(placeId)}`);
       if (!isPlace(body)) throw new Error("장소 응답을 확인하지 못했어요.");
