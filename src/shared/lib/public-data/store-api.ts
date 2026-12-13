@@ -176,10 +176,17 @@ export async function fetchStores(
 const text = (value: unknown) =>
   typeof value === "string" && value.trim() ? value.trim() : undefined;
 
+/** 좌표 값. 빈 문자열·null은 0이 아니라 "없음"(NaN)으로 본다. */
+function coordinate(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || !value.trim()) return Number.NaN;
+  return Number(value);
+}
+
 /** 공공데이터 가게를 웹·앱 공용 Place로 바꾼다. 좌표가 없는 항목은 버린다. */
 export function toPlace(store: PublicStore): Place | null {
-  const latitude = Number(store.lat),
-    longitude = Number(store.lon);
+  const latitude = coordinate(store.lat),
+    longitude = coordinate(store.lon);
   if (
     !Number.isFinite(latitude) ||
     !Number.isFinite(longitude) ||
