@@ -1,54 +1,47 @@
 # Problem
 
-지도에서 건물이나 가게 아이콘을 눌러도 아무 일도 일어나지 않았다. 지도 설정이 `clickableIcons: false`였고, 지도를 누른 위치로 장소를 찾는 기능이 없었다. 사용자는 이미 지도에서 보고 있는 가게도 이름을 다시 검색해야 등록할 수 있었다.
+지도에 보이는 가게 아이콘을 눌러도 아무 일도 일어나지 않았다(`clickableIcons: false`). 사용자는 지도에서 보고 있는 가게도 이름을 다시 검색해야 등록할 수 있었다.
 
 # Why
 
-지도 서비스에서 "보이는 곳을 눌러 고르기"는 기본 기대 동작이다. 검색어를 몰라도, 건물만 알아도 그 안의 음식점을 바로 저장할 수 있어야 한다.
+지도 서비스에서 "보이는 장소를 눌러 고르기"는 기본 기대 동작이다. 누른 장소가 그대로 선택되어야 한다.
 
 # Decision
 
-- **가게 아이콘(POI)을 누르면 그 장소 하나만** 불러와 바로 선택한다. 지도가 클릭 이벤트로 주는 Place ID로 `GET /api/places/{id}`(상세 조회, `DETAILS` 한도)를 부른다.
-  - 처음에는 POI도 반경 50m Nearby Search(`restaurant` 유형)로 처리했다. 그러자 카페처럼 음식점 유형이 아닌 가게를 누르면 결과에서 빠져 선택도 표시도 되지 않았고, 누른 곳 대신 주변 가게 목록이 나왔다(2026-12-09 수정). 사용자가 누른 장소는 유형과 관계없이 그대로 보여준다.
-- **건물·빈 곳(Place ID 없음)을 누르면** 반경 50m의 음식점을 Nearby Search로 찾는다. 결과가 하나면 바로 선택하고, 여러 곳이면 후보 목록으로 보여준다.
-- 필드는 텍스트 검색과 같은 Pro 필드만 요청한다(`id`, `displayName`, `formattedAddress`, `location`, `attributions`). 장소 정보는 저장하지 않는다.
-- 외부 API 사용량 한도(`docs/features/api-usage-limits.md`)를 `NEARBY`로 함께 쓴다.
+- **지도에 표시된 장소 아이콘(POI)을 누를 때만** 그 장소를 고른다. 지도가 클릭 이벤트로 주는 Place ID로 `GET /api/places/{id}`(상세 조회, `DETAILS` 한도)를 불러 바로 선택하고 장소 카드를 연다. 카페처럼 음식점 유형이 아니어도 사용자가 누른 곳이므로 그대로 보여준다.
+- **건물·빈 곳 클릭과 드래그는 아무것도 조회하지 않는다.**
 - Google 기본 정보 창은 띄우지 않는다(`event.stop()`).
-- 검색 결과와 지도 선택 결과는 같은 후보 목록을 쓴다. 웹·앱·모의 지도가 같은 공용 흐름(`useRegistration.pickOnMap`)을 쓴다.
+- 웹·앱(WebView 지도 프레임)·모의 지도가 같은 공용 흐름(`useRegistration.pickOnMap`)을 쓴다. 모의 지도는 모의 장소를 실제 지도의 장소 아이콘처럼 보여준다.
+
+## 변경 이력
+
+- 2026-12-08: 가게 아이콘과 건물·빈 곳 모두 누른 지점 반경 50m의 음식점을 Nearby Search로 찾았다.
+- 2026-12-09: 아이콘을 눌러도 누른 가게 대신 주변 목록이 나오고, 음식점 유형이 아닌 가게는 선택되지 않았다. 아이콘은 Place ID로 그 장소만 조회하도록 바꿨다(`docs/troubleshooting/2026-12-09-map-poi-click-not-selected.md`).
+- 2026-12-13: 건물·빈 곳 클릭의 반경 50m 검색을 제거했다. 특정 장소를 누르지 않았는데 주변 가게 목록이 나오는 것은 사용자가 예상할 수 있는 동작이 아니었다. `/api/places/nearby`와 Nearby Search 핸들러도 삭제했다.
 
 # Implementation
 
 | 위치 | 역할 |
 |---|---|
-| `packages/registration/src/map-pick.ts` | 공용 계약: `MapPickTarget`, 반경·최대 개수, 좌표 검증, 거리 계산, 후보 불러오기(`loadPickCandidates`: POI는 상세, 건물은 주변), 바로 선택할 장소(`pickPreferred`) |
-| `packages/registration/src/api.ts` | `place(placeId)`: `GET /api/places/{id}`, `nearby(target)`: `GET /api/places/nearby?lat=&lng=` |
-| `packages/registration/src/use-registration.ts` | `pickOnMap`, `resultSource`, `resultsVisible`, `resultLabel`. 검색과 위치 선택이 같은 mutation을 쓴다 |
-| `packages/registration/src/map-bridge.ts` | 앱 WebView 지도 프레임 → 앱 `pick` 이벤트 |
-| `src/app/api/places/nearby/route.ts` | 로그인 확인, `NEARBY` 사용량 예약, 실패 기록 |
-| `src/shared/lib/google-places/nearby-handler.ts` | 좌표 검증, Nearby Search 요청·응답 정리 |
-| `src/shared/lib/google-places/provider.ts` | 모의 제공자의 `searchNearby`(반경 안 모의 장소를 거리순으로) |
+| `packages/registration/src/map-pick.ts` | 공용 계약 `MapPickTarget`(Place ID 필수), 좌표·대상 검증 |
+| `packages/registration/src/api.ts` | `place(placeId)`: `GET /api/places/{id}` |
+| `packages/registration/src/use-registration.ts` | `pickOnMap`: 장소를 불러와 바로 선택. 결과 이름 "지도에서 고른 장소" |
+| `packages/registration/src/map-bridge.ts` | 앱 WebView 지도 프레임 → 앱 `pick` 이벤트(Place ID 필수) |
 | `src/shared/lib/map/google-map-provider.ts` | `clickableIcons: true`, POI 클릭 시 `placeId` 전달과 기본 정보 창 차단 |
-| `src/shared/ui/map/GooglePointMap.tsx`, `SelectedPlaceMap.tsx` | `onPick` 연결 |
-| `src/shared/ui/map/MockPointMap.tsx`, `mock-map-geometry.ts` | 모의 지도에서 드래그와 누르기 구분, 화면 좌표 → 위경도 |
-| `src/widgets/registration/ui/RegistrationWorkspace.tsx`, `src/features/place-registration/ui/PlaceRegistrationPanel.tsx` | 웹 등록 화면 연결과 결과 문구 |
-| `src/features/map-frame/ui/SearchMapBridge.tsx`, `apps/mobile/src/shared/map/useSearchMap.ts`, `apps/mobile/src/widgets/registration/RegistrationScreen.tsx` | 앱 지도 프레임 → 앱 등록 화면 |
+| `src/shared/ui/map/GooglePointMap.tsx` | Place ID가 있는 클릭만 `onPick`으로 전달 |
+| `src/shared/ui/map/MockPointMap.tsx` | 모의 장소 아이콘(`{이름} 장소 아이콘`) |
+| `src/shared/ui/map/SelectedPlaceMap.tsx`, `src/widgets/registration/ui/RegistrationWorkspace.tsx` | 등록 화면 연결(내 맛집 탭에서는 끔) |
+| `src/features/map-frame/ui/SearchMapBridge.tsx`, `apps/mobile/src/shared/map/useSearchMap.ts` | 앱 지도 프레임 → 앱 등록 화면 |
 
-## 필요한 Google 설정
-
-새 환경 변수는 없다. live 모드에서는 기존 키 설정만 확인한다.
-
-- `GOOGLE_PLACES_API_KEY`(서버 키): Places API (New)가 켜져 있고, 키의 API 제한에 Nearby Search가 포함된 Places API (New)가 허용되어 있어야 한다. 텍스트 검색과 같은 API라 대부분 이미 허용되어 있다.
-- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`(브라우저 키): 기존 Maps JavaScript API 설정 그대로.
+새 환경 변수나 Google 설정은 필요 없다. 상세 조회는 기존 `GOOGLE_PLACES_API_KEY`(Places API (New))를 쓴다.
 
 # Result
 
-- 웹·앱에서 가게 아이콘을 누르면 그 장소가 바로 선택되고 핀으로 강조된다. 건물·빈 곳(모의 지도 포함)을 누르면 주변 음식점이 후보로 나온다.
-- 드래그로 지도를 옮길 때는 조회하지 않는다.
-- 테스트: `tests/unit/map-pick.test.ts`(계약·검증·거리·좌표 변환·요청 형식·실패·모의 제공자·공용 API, CI 실행), `tests/product/map-place-pick.spec.ts`(실제 서버에서 지도 클릭 → 선택, 빈 위치 안내, 드래그 무조회, API 인증·검증). 실행 방법은 `docs/testing/README.md`.
+- 웹·앱에서 장소 아이콘을 누르면 그 장소가 바로 선택되어 장소 카드가 열리고 핀으로 강조된다.
+- 건물·빈 곳 클릭과 드래그는 외부 API를 쓰지 않는다.
+- 테스트: `tests/unit/map-pick.test.ts`(Place ID 필수 검증, 프레임 이벤트, 상세 조회 URL·응답 검증, 주변 검색 API 제거), `tests/product/map-place-pick.spec.ts`(아이콘 클릭 시 상세 1회 조회·카드·핀 강조, 빈 곳 클릭·드래그 무조회, 주변 검색 API 제거).
 
 # Retrospective
 
-- 반경 50m는 고정값이다. 확대 수준에 따라 반경을 바꾸면 더 정확해질 수 있다.
-- 음식점 유형은 `restaurant` 하나다. 카페·베이커리까지 넓히려면 텍스트 검색과 함께 바꾼다.
-- 지도 클릭마다 Nearby Search 1회를 쓴다. 같은 지점을 연속으로 누르는 경우는 아직 줄이지 않았다.
-- 제품 테스트의 좌표 클릭은 데스크톱 레이아웃에서만 검증한다.
+- 실제 Google 지도 아이콘 클릭은 live 키가 있는 환경에서만 확인할 수 있다. 모의 지도 아이콘은 같은 계약(Place ID + 좌표)으로 흐름만 검증한다.
+- 아이콘을 누를 때마다 상세 조회 1회를 쓴다. 같은 장소를 반복해서 누르는 경우는 아직 줄이지 않았다.

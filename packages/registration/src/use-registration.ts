@@ -1,12 +1,7 @@
 "use client";
 import { personalQueryKeys } from "./personal-query-keys";
 import { viewportKey, type MapViewport } from "./viewport";
-import {
-  loadPickCandidates,
-  pickPreferred,
-  validPickTarget,
-  type MapPickTarget,
-} from "./map-pick";
+import { validPickTarget, type MapPickTarget } from "./map-pick";
 import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,7 +16,7 @@ import {
   type EditableCategoryKind,
   type RegistrationApiError,
 } from "./api";
-/** 후보 목록을 만드는 요청. 검색어 검색과 지도에서 위치 고르기가 같은 목록을 쓴다. */
+/** 후보 목록을 만드는 요청. 검색어 검색과 지도에서 장소 아이콘 고르기가 같은 목록을 쓴다. */
 type ResultRequest =
   | { kind: "search"; query: string; viewport: MapViewport }
   | { kind: "pick"; target: MapPickTarget };
@@ -141,7 +136,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     mutationFn: async (request: ResultRequest) => {
       if (request.kind === "search")
         return api.search(request.query, request.viewport);
-      return loadPickCandidates(api, request.target);
+      // 지도에서 누른 장소 하나만 Place ID로 불러온다.
+      return [await api.place(request.target.placeId)];
     },
     retry: false,
     gcTime: 0,
@@ -159,11 +155,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
       save.reset();
       createCategory.reset();
       existing.reset();
-      if (request.kind === "pick") {
-        // 누른 가게가 후보에 있거나 후보가 하나뿐이면 바로 선택한다.
-        const preferred = pickPreferred(items, request.target);
-        if (preferred) choosePlace(preferred);
-      }
+      // 누른 장소는 바로 선택해 장소 카드를 연다.
+      if (request.kind === "pick" && items[0]) choosePlace(items[0]);
     },
     onError: (error) => {
       if (isSearchBlocked(error)) setSearchNotice(error);
@@ -179,7 +172,11 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
       if (searchMutation.isPending) return;
       if (lastRequest?.kind === "pick") searchMutation.mutate(lastRequest);
       else if (submittedQuery && viewport)
-        searchMutation.mutate({ kind: "search", query: submittedQuery, viewport });
+        searchMutation.mutate({
+          kind: "search",
+          query: submittedQuery,
+          viewport,
+        });
     },
   };
   const busy = createCategory.isPending || save.isPending || existing.isPending;
@@ -213,7 +210,7 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     setSearchNotice(null);
     searchMutation.mutate({ kind: "search", query: submittedQuery, viewport });
   }
-  /** 지도에서 가게 아이콘이나 건물을 눌렀을 때 그 주변 음식점을 후보로 불러온다. */
+  /** 지도에서 장소 아이콘을 눌렀을 때 그 장소를 불러와 선택한다. 건물·빈 곳 클릭은 받지 않는다. */
   function pickOnMap(target: MapPickTarget) {
     if (busy || searchMutation.isPending || !validPickTarget(target)) return;
     setSearchNotice(null);
@@ -347,9 +344,9 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     searchHere,
     pickOnMap,
     resultSource,
-    /** 후보 목록 영역을 보여줄지. 검색어를 제출했거나 지도에서 위치를 골랐을 때 */
+    /** 후보 목록 영역을 보여줄지. 검색어를 제출했거나 지도에서 장소를 골랐을 때 */
     resultsVisible: !!submittedQuery || resultSource === "pick",
-    resultLabel: resultSource === "pick" ? "선택한 위치 주변" : "검색 결과",
+    resultLabel: resultSource === "pick" ? "지도에서 고른 장소" : "검색 결과",
     searchInput,
     setSearchInput,
     submittedQuery,

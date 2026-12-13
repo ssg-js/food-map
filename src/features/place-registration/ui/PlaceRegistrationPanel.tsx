@@ -185,8 +185,8 @@ export function PlaceRegistrationPanel({
                         <br />
                         검색 결과에서 이름과 주소를 확인할 수 있어요.
                         <br />
-                        지도에서 가게 아이콘이나 건물을 눌러도 주변 음식점을
-                        찾아요.
+                        지도에 표시된 가게 아이콘을 눌러도 그 장소를 고를 수
+                        있어요.
                       </p>
                     </div>
                   )}
@@ -220,23 +220,10 @@ export function PlaceRegistrationPanel({
                         {flow.search.data.length === 0 ? (
                           <div className="empty-state compact" role="status">
                             <Icon name="search" width={28} height={28} />
-                            {flow.resultSource === "pick" ? (
-                              <>
-                                <h3>이 위치 주변에 음식점이 없어요</h3>
-                                <p>
-                                  가게 아이콘이나 건물을 조금 더 정확히
-                                  눌러보세요.
-                                </p>
-                              </>
-                            ) : (
-                              <>
-                                <h3>일치하는 장소가 없어요</h3>
-                                <p>
-                                  상호명·지역·음식 종류·대표 메뉴로
-                                  검색해보세요.
-                                </p>
-                              </>
-                            )}
+                            <h3>일치하는 장소가 없어요</h3>
+                            <p>
+                              상호명·지역·음식 종류·대표 메뉴로 검색해보세요.
+                            </p>
                           </div>
                         ) : (
                           <ul className="candidate-list">
@@ -286,7 +273,7 @@ export function PlaceRegistrationPanel({
       )}
       <p className="panel-footer">
         <Icon name="info" width={14} height={14} />
-        지도에서 가게 아이콘이나 건물을 눌러도 장소를 고를 수 있어요.
+        지도에 표시된 가게 아이콘을 눌러도 그 장소를 고를 수 있어요.
       </p>
     </section>
   );

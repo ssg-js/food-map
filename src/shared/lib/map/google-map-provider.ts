@@ -64,7 +64,7 @@ export class GoogleMapProvider implements IMapProvider {
       zoom: options.zoom,
       minZoom: options.minZoom,
       maxZoom: options.maxZoom,
-      // 가게 아이콘을 누를 수 있게 하고, Google 기본 정보 창 대신 우리 장소 선택으로 처리한다(bindMapEvents).
+      // 장소 아이콘을 누를 수 있게 하고, Google 기본 정보 창 대신 우리 장소 선택으로 처리한다(bindMapEvents).
       clickableIcons: true,
       disableDefaultUI: true,
       gestureHandling: "greedy",
@@ -256,6 +256,7 @@ export class GoogleMapProvider implements IMapProvider {
       this.googleMaps.event.addListener(this.map, "click", (event) => {
         if (!event.latLng) return;
         const placeId = event.placeId || undefined;
+        // 장소 아이콘을 누르면 Google 기본 정보 창 대신 우리 장소 카드로 보여준다.
         if (placeId) event.stop?.();
 
         this.emit("click", {

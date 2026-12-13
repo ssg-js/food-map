@@ -18,7 +18,7 @@ export type SearchMapEvent =
   | { type: "map-ready" }
   | { type: "viewport"; bounds: MapViewport }
   | { type: "select" | "hover"; id: string | null }
-  /** 지도에서 가게 아이콘이나 건물을 눌렀다. 앱이 주변 음식점을 조회한다. */
+  /** 지도에서 장소 아이콘을 눌렀다. 앱이 그 장소를 조회해 선택한다. */
   | { type: "pick"; target: MapPickTarget };
 function object(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object";
@@ -97,9 +97,10 @@ export function readMapEvent(value: unknown): SearchMapEvent | null {
   if (value.type === "pick" && validPickTarget(value.target))
     return {
       type: "pick",
-      target: value.target.placeId
-        ? { coordinate: value.target.coordinate, placeId: value.target.placeId }
-        : { coordinate: value.target.coordinate },
+      target: {
+        placeId: value.target.placeId,
+        coordinate: value.target.coordinate,
+      },
     };
   return null;
 }

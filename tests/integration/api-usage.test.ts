@@ -50,7 +50,7 @@ test(
         await db.apiUsage.deleteMany();
         const env = { API_DAILY_LIMIT: "10", API_USER_DAILY_LIMIT: "2" };
         await reservePersonalRequest("alice", "SEARCH", db, env);
-        await reservePersonalRequest("alice", "NEARBY", db, env);
+        await reservePersonalRequest("alice", "SEARCH", db, env);
         await assert.rejects(
           reservePersonalRequest("alice", "DETAILS", db, env),
           isBlocked("SEARCH_LIMIT_REACHED"),
@@ -69,7 +69,10 @@ test(
             API_USER_DAILY_LIMIT: "2",
           }),
         );
-        assert.deepEqual(await db.apiUsage.findMany({ orderBy: { id: "asc" } }), before);
+        assert.deepEqual(
+          await db.apiUsage.findMany({ orderBy: { id: "asc" } }),
+          before,
+        );
       });
 
       await test("동시 요청이 몰려도 전체 한도를 넘지 않는다", async () => {
@@ -86,11 +89,15 @@ test(
 
       await test("잘못된 설정과 깨진 집계는 외부 호출 전에 막는다", async () => {
         await assert.rejects(
-          reservePersonalRequest("alice", "SEARCH", db, { API_DAILY_LIMIT: "0" }),
+          reservePersonalRequest("alice", "SEARCH", db, {
+            API_DAILY_LIMIT: "0",
+          }),
           isBlocked("SEARCH_BUDGET_UNCONFIGURED"),
         );
         await assert.rejects(
-          reservePersonalRequest("alice", "SEARCH", db, { API_MONTHLY_LIMIT: "9000" }),
+          reservePersonalRequest("alice", "SEARCH", db, {
+            API_MONTHLY_LIMIT: "9000",
+          }),
           isBlocked("SEARCH_BUDGET_UNCONFIGURED"),
         );
         await db.apiUsage.update({
@@ -105,10 +112,13 @@ test(
 
       await test("외부 호출 실패는 일·월 실패 횟수로 기록된다", async () => {
         await db.apiUsage.deleteMany();
-        await recordExternalFailure("NEARBY", db);
-        await recordExternalFailure("NEARBY", db);
-        assert.equal(await count(`live:NEARBY_FAILED:global:${clock.day}`), 2);
-        assert.equal(await count(`live:NEARBY_FAILED:global:${clock.month}`), 2);
+        await recordExternalFailure("DETAILS", db);
+        await recordExternalFailure("DETAILS", db);
+        assert.equal(await count(`live:DETAILS_FAILED:global:${clock.day}`), 2);
+        assert.equal(
+          await count(`live:DETAILS_FAILED:global:${clock.month}`),
+          2,
+        );
       });
     } finally {
       if (originalMode === undefined) delete process.env.EXTERNAL_API_MODE;

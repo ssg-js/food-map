@@ -17,3 +17,7 @@
 # Lessons Learned
 
 지도 SDK가 이미 아는 정보(Place ID)를 버리고 좌표로 다시 찾으면, 사용자가 누른 대상과 다른 결과가 나온다. 누른 대상이 분명하면 그 식별자로 바로 조회한다.
+
+# 후속 (2026-12-13)
+
+건물·빈 곳 클릭 시의 반경 50m 주변 검색도 제거했다. 사용자가 특정 장소를 누르지 않았는데 주변 가게 목록이 나오는 것은 예상할 수 있는 동작이 아니었다. 이제 지도 클릭으로는 장소 아이콘(Place ID가 있는 POI)만 선택되고, 그 밖의 클릭은 아무것도 조회하지 않는다. `loadPickCandidates`, `/api/places/nearby`, Nearby Search 핸들러는 삭제했다. 현재 동작은 `docs/features/map-place-pick.md`.
