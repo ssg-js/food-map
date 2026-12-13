@@ -1,2 +1,2 @@
-export { GooglePointMap, type MapPoint } from "./GooglePointMap";
+export { PointMap, type MapPoint } from "./PointMap";
 export { SelectedPlaceMap } from "./SelectedPlaceMap";

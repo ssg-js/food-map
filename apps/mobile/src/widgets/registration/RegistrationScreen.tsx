@@ -364,7 +364,7 @@ export function RegistrationScreen() {
                 <View style={s.results}>
                   <View style={s.sectionHeading}>
                     <Text style={s.sectionTitle}>
-                      {flow.resultLabel}{" "}
+                      검색 결과{" "}
                       <Text style={s.activeText}>
                         {flow.search.data.length}곳
                       </Text>

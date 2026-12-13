@@ -6,7 +6,7 @@ const result = spawnSync(
     stdio: "inherit",
     env: {
       ...process.env,
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "",
+      NEXT_PUBLIC_NAVER_MAP_KEY_ID: "",
       NEXT_TELEMETRY_DISABLED: "1",
     },
   },

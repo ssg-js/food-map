@@ -5,7 +5,8 @@ test("Expo UI authenticates and saves through real personal API", async ({
 }, info) => {
   const external: string[] = [];
   page.on("request", (r) => {
-    if (/googleapis|gstatic/.test(r.url())) external.push(r.url());
+    if (/googleapis|gstatic|map\.naver|pstatic\.net/.test(r.url()))
+      external.push(r.url());
   });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 35.1796, longitude: 129.0756 });

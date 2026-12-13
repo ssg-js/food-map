@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { GooglePointMap, type MapPoint } from "@/shared/ui/map";
+import { PointMap, type MapPoint } from "@/shared/ui/map";
 declare global {
   interface Window {
     ReactNativeWebView?: { postMessage: (data: string) => void };
@@ -19,7 +19,7 @@ export function MapPreviewFrame({
 }) {
   const [selected, setSelected] = useState<MapPoint | null>(null);
   return (
-    <GooglePointMap
+    <PointMap
       {...(selected || initial)}
       mode={mode}
       userLocation={view === "current" ? initial : undefined}

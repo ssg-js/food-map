@@ -8,7 +8,7 @@ import type {
 } from "./types";
 
 /**
- * 지도 SDK(Kakao, Naver 등)를 교체할 수 있도록 정의한 추상 인터페이스.
+ * 지도 SDK(현재 Naver)를 교체할 수 있도록 정의한 추상 인터페이스.
  * 각 SDK 어댑터는 이 인터페이스를 구현한다.
  */
 export interface IMapProvider {

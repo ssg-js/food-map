@@ -145,14 +145,10 @@ export function inspectDeployment(
       "PUBLIC_DATA_KEY",
       "live 가게 검색에는 공공데이터포털 서비스 키(PUBLIC_DATA_SERVICE_KEY)가 필요합니다.",
     );
-  if (
-    live &&
-    (env.GOOGLE_MAPS_BROWSER_ENABLED !== "true" ||
-      !env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY)
-  )
+  if (live && !env.NEXT_PUBLIC_NAVER_MAP_KEY_ID?.trim())
     fail(
       "BROWSER_MAP_KEY",
-      "실제 지도 활성화 시 브라우저용 Maps JavaScript 키가 필요합니다.",
+      "live 지도에는 네이버 지도 Client ID(NEXT_PUBLIC_NAVER_MAP_KEY_ID)가 필요합니다.",
     );
   // 외부 API 사용량 한도. src/shared/lib/google-places/usage-policy.ts의 readUsageLimits와
   // 같은 규칙이다. 이 파일은 Node가 직접 불러오므로 import 없이 둔다(tests/unit/usage-policy.test.ts가 일치를 확인).

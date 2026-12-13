@@ -5,7 +5,7 @@ import {
   type SearchMapState,
   type SearchMapEvent,
 } from "@food-map/registration";
-import { GooglePointMap } from "@/shared/ui/map";
+import { PointMap } from "@/shared/ui/map";
 const initial: SearchMapState = {
   type: "map-state",
   center: { latitude: 37.5665, longitude: 126.978 },
@@ -59,7 +59,7 @@ export function SearchMapBridge({ mode }: { mode: "mock" | "live" }) {
   );
   return (
     <main style={{ position: "fixed", inset: 0 }}>
-      <GooglePointMap
+      <PointMap
         {...state.center}
         title={state.title}
         userLocation={state.userLocation}
@@ -71,7 +71,6 @@ export function SearchMapBridge({ mode }: { mode: "mock" | "live" }) {
         fitToPoints={false}
         onViewportChange={bounds}
         onSelect={(id) => emit({ type: "select", id })}
-        onPick={(target) => emit({ type: "pick", target })}
         onHover={(id) => emit({ type: "hover", id })}
       />
     </main>

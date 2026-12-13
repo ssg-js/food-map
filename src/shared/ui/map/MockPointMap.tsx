@@ -2,11 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   inViewport,
-  mockPlaces,
   viewportFromCenter,
   wrapLongitude,
 } from "@food-map/registration";
-import type { PointProps } from "./GooglePointMap";
+import type { PointProps } from "./PointMap";
 export function MockPointMap(props: PointProps) {
   const { onViewportChange } = props;
   const element = useRef<HTMLDivElement>(null),
@@ -111,10 +110,7 @@ export function MockPointMap(props: PointProps) {
           {props.onViewportChange ? "현재 지도 범위" : props.title}
         </strong>
         <span>모의 지도 · 실제 지도가 아니에요</span>
-        <small>
-          드래그로 이동 · 확대/축소 가능
-          {props.onPick ? " · 장소 아이콘을 눌러 선택" : ""}
-        </small>
+        <small>드래그로 이동 · 확대/축소 가능</small>
       </div>
       <div aria-label="지도 핀">
         {props.points
@@ -145,35 +141,6 @@ export function MockPointMap(props: PointProps) {
             </button>
           ))}
       </div>
-      {/* 실제 지도의 장소 아이콘(POI)을 흉내 낸다. 누르면 그 장소 하나를 고른다. */}
-      {props.onPick &&
-        mockPlaces
-          .filter(
-            (place) =>
-              place.location &&
-              inViewport(place.location, bounds) &&
-              !props.points?.some((p) => p.id === place.placeId),
-          )
-          .map((place) => (
-            <button
-              type="button"
-              key={place.placeId}
-              aria-label={`${place.name} 장소 아이콘`}
-              className="mock-poi"
-              style={{
-                left: `${(((place.location!.longitude - bounds.west + 360) % 360) / width) * 100}%`,
-                top: `${((bounds.north - place.location!.latitude) / (bounds.north - bounds.south)) * 100}%`,
-              }}
-              onClick={() =>
-                props.onPick?.({
-                  placeId: place.placeId,
-                  coordinate: place.location!,
-                })
-              }
-            >
-              <span aria-hidden="true">🍴</span>
-            </button>
-          ))}
       {props.userLocation && inViewport(props.userLocation, bounds) && (
         <div
           role="img"

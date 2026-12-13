@@ -2,12 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MockPointMap } from "./MockPointMap";
 import type { Marker } from "@/shared/lib/map";
-import type {
-  MapCoordinate,
-  MapPickTarget,
-  MapViewport,
-} from "@food-map/registration";
-import { GoogleMapProvider } from "@/shared/lib/map";
+import type { MapCoordinate, MapViewport } from "@food-map/registration";
+import { NAVER_AUTH_FAILURE_EVENT, NaverMapProvider } from "@/shared/lib/map";
 export type MapPoint = {
   id: string;
   latitude: number;
@@ -28,8 +24,6 @@ export type PointProps = {
   centerRevision?: number;
   points?: MapPoint[];
   onSelect?: (id: string) => void;
-  /** 지도에 표시된 장소 아이콘(POI)을 눌렀을 때. 건물·빈 곳 클릭은 무시하고, 우리 핀은 onSelect로 간다. */
-  onPick?: (target: MapPickTarget) => void;
 };
 function LivePointMap({
   latitude,
@@ -37,7 +31,6 @@ function LivePointMap({
   title,
   points,
   onSelect,
-  onPick,
   showMarker = true,
   userLocation,
   centerRevision,
@@ -46,14 +39,14 @@ function LivePointMap({
   fitToPoints = true,
 }: PointProps) {
   const container = useRef<HTMLDivElement>(null),
-    provider = useRef<GoogleMapProvider | null>(null),
+    provider = useRef<NaverMapProvider | null>(null),
     initial = useRef({ latitude, longitude });
   const [ready, setReady] = useState(false),
     [error, setError] = useState("");
   useEffect(() => {
     if (!container.current) return;
     let active = true;
-    const map = new GoogleMapProvider();
+    const map = new NaverMapProvider();
     provider.current = map;
     void map
       .initialize(container.current, { center: initial.current, zoom: 16 })
@@ -63,7 +56,7 @@ function LivePointMap({
       .catch(() => {
         if (active)
           setError(
-            "지도를 불러오지 못했어요. 네트워크와 Google Maps 키의 웹사이트 제한을 확인해주세요.",
+            "지도를 불러오지 못했어요. 네트워크와 네이버 지도 Client ID(NEXT_PUBLIC_NAVER_MAP_KEY_ID)를 확인해주세요.",
           );
       });
     return () => {
@@ -75,10 +68,10 @@ function LivePointMap({
   useEffect(() => {
     const fail = () =>
       setError(
-        "Google 지도에서 이 주소의 접근을 허용하지 않았어요. 키의 웹사이트 제한에 현재 개발 주소를 추가해주세요.",
+        "네이버 지도 인증에 실패했어요. 네이버 클라우드 콘솔의 Maps Application에서 Web 서비스 URL에 현재 주소를 등록했는지 확인해주세요.",
       );
-    window.addEventListener("food-map-google-auth-error", fail);
-    return () => window.removeEventListener("food-map-google-auth-error", fail);
+    window.addEventListener(NAVER_AUTH_FAILURE_EVENT, fail);
+    return () => window.removeEventListener(NAVER_AUTH_FAILURE_EVENT, fail);
   }, []);
   useEffect(() => {
     if (ready) provider.current?.panTo({ latitude, longitude });
@@ -162,15 +155,6 @@ function LivePointMap({
     map.on("marker_click", click);
     return () => map.off("marker_click", click);
   }, [ready, onSelect]);
-  useEffect(() => {
-    const map = provider.current;
-    if (!ready || !map || !onPick) return;
-    const pick = (e: { coordinate: MapCoordinate; placeId?: string }) => {
-      if (e.placeId) onPick({ placeId: e.placeId, coordinate: e.coordinate });
-    };
-    map.on("click", pick);
-    return () => map.off("click", pick);
-  }, [ready, onPick]);
   return (
     <div
       role="region"
@@ -195,7 +179,8 @@ function LivePointMap({
   );
 }
 
-export function GooglePointMap(props: PointProps) {
+/** 모드에 따라 네이버 지도(live) 또는 모의 지도(mock)를 보여준다. */
+export function PointMap(props: PointProps) {
   if (props.mode !== "live")
     return (
       <MockPointMap
