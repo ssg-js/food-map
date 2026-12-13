@@ -13,7 +13,7 @@
 # Implementation
 
 - 검색/저장 목록 선택 장소의 일시 좌표로 핀 표시, 선택 변경 시 지도 이동.
-- 웹 화면은 GooglePointMap의 panTo/updateMarker를 사용한다.
+- 웹 화면은 PointMap(네이버 지도)의 panTo/updateMarker를 사용한다.
 - 앱은 Expo SDK58 호환 react-native-webview 14.0.1로 내부 지도 표시.
 - 지도 진입 시 현재 위치 권한을 자동 요청한다. 실패 시 기본 지도·안내를 표시하고 버튼으로 재시도한다.
 - Google 지도 인증 오류·네트워크 오류 안내 및 외부 Google 지도 열기 제공.

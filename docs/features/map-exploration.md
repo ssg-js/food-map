@@ -8,7 +8,7 @@
 
 # Decision
 
-- 지도 SDK는 `widgets/map`의 `IMapProvider` 추상화를 사용하고, `/map`에서는 `GoogleMapProvider`를 선택한다.
+- 지도 SDK는 `widgets/map`의 `IMapProvider` 추상화를 사용하고, `/map`에서는 `NaverMapProvider`를 선택한다(2026-12-13 Google에서 전환, `docs/features/naver-map.md`).
 - 맛집 마커는 `MapContainer`의 `markers` prop을 통해 지도 provider에 전달하고, Google Maps 네이티브 마커로 렌더링한다.
 - Mock 데이터는 `shared/constants/mock-restaurants.ts`에 단일 소스로 관리하고, 화면에서는 React Query로 `/api/restaurants`를 조회한다.
 - 위치 권한은 `useCurrentLocation` 훅에서 처리하고, 거부 시 기본 좌표(서울 시청)로 폴백한다.

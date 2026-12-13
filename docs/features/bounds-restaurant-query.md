@@ -21,7 +21,7 @@
 # Implementation
 
 - `IMapProvider`에 `getBounds()`와 `idle` 이벤트를 추가했다.
-- `GoogleMapProvider`는 Google Maps `getBounds()`와 `idle` 이벤트를 사용해 viewport bounds를 전달한다.
+- `NaverMapProvider`는 네이버 지도 `getBounds()`와 `idle` 이벤트를 사용해 viewport bounds를 전달한다.
 - `StubMapProvider`는 중심 좌표 주변의 고정 bounds를 계산해 동일한 인터페이스를 구현한다.
 - `MapContainer`는 지도 준비 시점과 idle 이벤트 이후 `onBoundsChange`로 bounds를 상위에 전달한다.
 - `MapView`는 bounds를 `RestaurantFilterState`에 저장하고 React Query 요청에 포함한다.
