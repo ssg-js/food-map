@@ -4,7 +4,7 @@ import { externalMode } from "@/shared/lib/public-data/provider";
 import {
   readUsageLimits,
   usageStatus,
-} from "@/shared/lib/google-places/usage-policy";
+} from "@/shared/lib/api-usage/usage-policy";
 
 const TOTAL = "ALL";
 const FAILED_SUFFIX = "_FAILED";
@@ -18,17 +18,12 @@ export async function GET() {
   try {
     const [clock] = await prisma.$queryRaw<
       { month: string; day: string }[]
-    >`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM') AS month,to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM-DD') AS day`;
+    >`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM') AS month,to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS day`;
     const mode = externalMode();
-    const [usage, snapshot] = await Promise.all([
-      prisma.apiUsage.findMany({
-        where: { mode, scope: "global", period: { startsWith: clock.month } },
-      }),
-      prisma.googleMonitoringSnapshot.findUnique({
-        where: { id: "google-maps" },
-      }),
-    ]);
-    const config = readUsageLimits(process.env, mode);
+    const usage = await prisma.apiUsage.findMany({
+      where: { mode, scope: "global", period: { startsWith: clock.month } },
+    });
+    const config = readUsageLimits(process.env);
     const limits = config.ok ? config.limits : null;
     const count = (api: string, period: string) =>
       usage.find((r) => r.api === api && r.period === period)?.count ?? 0;
@@ -37,9 +32,7 @@ export async function GET() {
     const limit = limits?.global.month ?? 0,
       dailyLimit = limits?.global.day ?? 0;
     const enabled =
-      mode === "mock" ||
-      !!process.env.PUBLIC_DATA_SERVICE_KEY?.trim();
-    const projectId = process.env.GOOGLE_CLOUD_PROJECT;
+      mode === "mock" || !!process.env.PUBLIC_DATA_SERVICE_KEY?.trim();
     return Response.json(
       {
         mode,
@@ -60,24 +53,14 @@ export async function GET() {
           (r) => r.period === clock.month && !r.api.endsWith(FAILED_SUFFIX),
         ),
         failures: usage
-          .filter((r) => r.period === clock.month && r.api.endsWith(FAILED_SUFFIX))
+          .filter(
+            (r) => r.period === clock.month && r.api.endsWith(FAILED_SUFFIX),
+          )
           .map((r) => ({
             api: r.api.slice(0, -FAILED_SUFFIX.length),
             count: r.count,
           })),
-        status: usageStatus(
-          { day: dailyUsed, month: used },
-          config,
-          enabled,
-        ),
-        monitoringConfigured:
-          mode === "live" &&
-          !!projectId &&
-          process.env.GOOGLE_MONITORING_ENABLED === "true",
-        snapshot:
-          snapshot?.projectId === projectId && snapshot?.month === clock.month
-            ? snapshot
-            : null,
+        status: usageStatus({ day: dailyUsed, month: used }, config, enabled),
         browserMapEnabled:
           mode === "live" && !!process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID?.trim(),
         fetchedAt: new Date().toISOString(),

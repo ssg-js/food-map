@@ -33,13 +33,7 @@ function pooled(url) {
 
 let failed = 0;
 
-// 1. 마이그레이션 이력과 기존 월 예산(GoogleSearchBudget) 경로. 테스트가 스키마를 직접 만들고 지운다.
-failed ||= run(
-  ["--import", "tsx", "--test", "tests/integration/search-budget.test.ts"],
-  { TEST_DATABASE_URL: pooled(schemaUrl("quota_test")) },
-);
-
-// 2. 외부 API 사용량 정책. 최신 마이그레이션을 적용한 새 스키마에서 실행하고, 테스트가 끝나면 스키마를 지운다.
+// 외부 API 사용량 정책. 최신 마이그레이션을 적용한 새 스키마에서 실행하고, 테스트가 끝나면 스키마를 지운다.
 const usage = schemaUrl("usage_test");
 const migrated = run(
   ["node_modules/prisma/build/index.js", "migrate", "deploy"],

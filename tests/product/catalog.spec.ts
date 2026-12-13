@@ -322,7 +322,7 @@ test("atomic shared query cap includes details and returns reset time", async ({
   try {
     const [clock] = await db.$queryRaw<
       { day: string }[]
-    >`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM-DD') AS day`;
+    >`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS day`;
     const id = `mock:ALL:global:${clock.day}`;
     await db.apiUsage.upsert({
       where: { id },

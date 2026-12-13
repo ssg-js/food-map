@@ -6,7 +6,7 @@ import {
   usageId,
   usageStatus,
   type UsageLimits,
-} from "../../src/shared/lib/google-places/usage-policy";
+} from "../../src/shared/lib/api-usage/usage-policy";
 import { inspectDeployment } from "../../src/shared/config/deployment";
 
 const limits: UsageLimits = {
@@ -17,7 +17,7 @@ const limits: UsageLimits = {
 const zero = { global: { day: 0, month: 0 }, user: { day: 0, month: 0 } };
 
 test("한도 설정이 없으면 기본값을 쓰고 계정별 한도는 전체 한도를 따른다", () => {
-  const result = readUsageLimits({}, "mock");
+  const result = readUsageLimits({});
   assert.deepEqual(result, {
     ok: true,
     limits: {
@@ -26,16 +26,13 @@ test("한도 설정이 없으면 기본값을 쓰고 계정별 한도는 전체 
       warnRatio: 0.8,
     },
   });
-  const custom = readUsageLimits(
-    {
-      API_DAILY_LIMIT: "300",
-      API_MONTHLY_LIMIT: "3000",
-      API_USER_DAILY_LIMIT: "30",
-      API_USER_MONTHLY_LIMIT: "300",
-      API_USAGE_WARN_RATIO: "0.5",
-    },
-    "live",
-  );
+  const custom = readUsageLimits({
+    API_DAILY_LIMIT: "300",
+    API_MONTHLY_LIMIT: "3000",
+    API_USER_DAILY_LIMIT: "30",
+    API_USER_MONTHLY_LIMIT: "300",
+    API_USAGE_WARN_RATIO: "0.5",
+  });
   assert.ok(custom.ok);
   assert.deepEqual(custom.limits, {
     global: { day: 300, month: 3000 },
@@ -45,7 +42,7 @@ test("한도 설정이 없으면 기본값을 쓰고 계정별 한도는 전체 
 });
 
 test("live 모드에서도 일 한도는 100회로 고정되지 않는다", () => {
-  const result = readUsageLimits({ API_DAILY_LIMIT: "500" }, "live");
+  const result = readUsageLimits({ API_DAILY_LIMIT: "500" });
   assert.ok(result.ok);
   assert.equal(result.limits.global.day, 500);
 });
@@ -59,7 +56,7 @@ test("잘못된 한도 설정은 이름과 함께 오류로 돌려준다", () =>
     ["API_USAGE_WARN_RATIO", "1.2"],
     ["API_USAGE_WARN_RATIO", "0"],
   ]) {
-    const result = readUsageLimits({ [name]: value }, "mock");
+    const result = readUsageLimits({ [name]: value });
     assert.equal(result.ok, false, `${name}=${value}`);
     if (!result.ok)
       assert.deepEqual(
@@ -69,22 +66,8 @@ test("잘못된 한도 설정은 이름과 함께 오류로 돌려준다", () =>
   }
 });
 
-test("live 월 한도가 4500회를 넘으면 유료 사용을 명시해야 한다", () => {
-  assert.equal(
-    readUsageLimits({ API_MONTHLY_LIMIT: "10000" }, "mock").ok,
-    true,
-  );
-  assert.equal(
-    readUsageLimits({ API_MONTHLY_LIMIT: "10000" }, "live").ok,
-    false,
-  );
-  assert.equal(
-    readUsageLimits(
-      { API_MONTHLY_LIMIT: "10000", API_ALLOW_PAID_USAGE: "true" },
-      "live",
-    ).ok,
-    true,
-  );
+test("월 한도는 모드와 관계없이 같은 규칙으로 읽는다(공공데이터는 사용량 과금이 없다)", () => {
+  assert.equal(readUsageLimits({ API_MONTHLY_LIMIT: "10000" }).ok, true);
 });
 
 test("모든 한도 아래면 허용하고, 경고 비율을 넘는 한도를 알려준다", () => {
@@ -161,7 +144,6 @@ test("배포 설정 검사와 사용량 정책이 같은 한도 설정을 같은
     { API_USER_MONTHLY_LIMIT: "abc" },
     { API_USAGE_WARN_RATIO: "2" },
     { API_MONTHLY_LIMIT: "9000" },
-    { API_MONTHLY_LIMIT: "9000", API_ALLOW_PAID_USAGE: "true" },
   ];
   const usageNames = new Set([
     "API_DAILY_LIMIT",
@@ -172,7 +154,7 @@ test("배포 설정 검사와 사용량 정책이 같은 한도 설정을 같은
   ]);
   for (const sample of samples) {
     const env = { ...base, ...sample };
-    const policy = readUsageLimits(env, "live");
+    const policy = readUsageLimits(env);
     const deployment = inspectDeployment(env, true)
       .filter((issue) => issue.severity === "error" && usageNames.has(issue.id))
       .map((issue) => issue.id)

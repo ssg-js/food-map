@@ -46,12 +46,11 @@ DB와 네트워크 없이 실행된다. 공공데이터 요청은 테스트가 �
 npm run test:integration
 ```
 
-`scripts/integration-test-run.mjs`가 순서대로 실행한다.
+`scripts/integration-test-run.mjs`가 실행한다.
 
-1. `tests/integration/search-budget.test.ts`: 마이그레이션 이력을 단계별로 적용하며 데이터 보존과 기존 월 예산 경로를 확인한다. 테스트가 스키마를 직접 만들고 지운다.
-2. `tests/integration/api-usage.test.ts`: 새 스키마에 `prisma migrate deploy`로 최신 마이그레이션을 적용한 뒤 외부 API 사용량 정책을 확인한다(월 예산 없이 예약, 계정 한도 격리, 차단 시 무기록, 동시 요청, 잘못된 설정, 실패 기록).
+1. `tests/integration/api-usage.test.ts`: 새 스키마에 `prisma migrate deploy`로 최신 마이그레이션을 적용한 뒤 외부 API 사용량 정책을 확인한다(월 예산 없이 예약, 계정 한도 격리, 차단 시 무기록, 동시 요청, 잘못된 설정, 실패 기록).
 
-환경 변수(`TEST_DATABASE_URL`, `USAGE_TEST_DATABASE_URL`) 없이 파일을 직접 실행하면 테스트는 건너뛴다(skip).
+환경 변수(`USAGE_TEST_DATABASE_URL`) 없이 파일을 직접 실행하면 테스트는 건너뛴다(skip).
 
 ## 제품 테스트 (웹 E2E)
 
@@ -98,13 +97,13 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 
 | 기능 | 단위 | 통합 | 제품·앱 화면 |
 |---|---|---|---|
-| 외부 API 사용량 한도·모니터링 (`docs/features/api-usage-limits.md`) | `usage-policy.test.ts`, `search-budget.test.ts` | `api-usage.test.ts` | `api-usage-admin.spec.ts`, `catalog.spec.ts`(동시 요청 한도) |
+| 외부 API 사용량 한도 (`docs/features/api-usage-limits.md`) | `usage-policy.test.ts`, `registration-api.test.ts`(차단 코드) | `api-usage.test.ts` | `api-usage-admin.spec.ts`, `catalog.spec.ts`(동시 요청 한도) |
 | 네이버 지도 (`docs/features/naver-map.md`) | `map-lifecycle.test.ts`, `deployment-config.test.ts` | - | - (live 키가 필요해 수동 확인) |
 | 장소 카드·내 맛집 탭 (`docs/features/place-detail-card.md`) | `saved-on-map.test.ts` | - | `place-detail-card.spec.ts` |
 | 공공데이터 가게 정보 (`docs/features/public-data-stores.md`) | `public-data-store.test.ts` | `api-usage.test.ts` | `catalog.spec.ts`, `place-detail-card.spec.ts` |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts` | - | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 계정·보안·복구 | `admin-auth.test.ts`, `frontend-readiness.test.ts` | - | `account-security.spec.ts`, `mobile-ui/frontend-session.spec.ts` |
-| 저장·카테고리·소유권 | `registration-api.test.ts`, `personal-query-keys.test.ts` | `search-budget.test.ts`(마이그레이션) | `catalog.spec.ts` |
+| 저장·카테고리·소유권 | `registration-api.test.ts`, `personal-query-keys.test.ts` | `api-usage.test.ts`(최신 마이그레이션 적용) | `catalog.spec.ts` |
 | 배포 설정·보안 | `deployment-config.test.ts`, `private-response.test.ts`, `json-body.test.ts` | - | `deployment-security.spec.ts`, `backend-hardening.spec.ts` |
 
 새 기능을 만들면 이 표에 테스트 위치를 추가한다.

@@ -1668,7 +1668,6 @@ button:disabled[aria-pressed="true"] {
 .policy-document .policy-version { font-size: 13px; color: #6b7684; }
 .policy-document .policy-draft { background: #f2f4f6; padding: 16px; border-radius: 12px; }
 .policy-document footer { margin-top: 28px; padding-top: 20px; border-top: 1px solid #e5e8eb; }
-.google-maps-credit { font-family: Arial, sans-serif; font-size: 14px; font-weight: 400; color: #4e5968; white-space: nowrap; }
 
 /* 지도 화면 패널: 탭, 장소 카드, 내 맛집 (docs/features/place-detail-card.md) */
 .panel-tabs {

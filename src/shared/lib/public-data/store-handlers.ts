@@ -4,7 +4,7 @@ import {
   type MapViewport,
   type Place,
 } from "@food-map/registration";
-import { SearchBlockedError } from "../google-places/search-budget";
+import { SearchBlockedError } from "../api-usage/blocked-error";
 import {
   BUILDING_ID_PATTERN,
   FOOD_CATEGORY_CODE,

@@ -1,5 +1,5 @@
 /**
- * 외부 API(Google Places) 사용량 정책.
+ * 외부 API(공공데이터 상가정보) 사용량 정책.
  * DB나 네트워크에 의존하지 않는 순수 함수만 둔다. 예약·집계는 personal-budget.ts가 담당한다.
  */
 export type ExternalApiMode = "mock" | "live";
@@ -45,17 +45,16 @@ export type LimitConfigResult =
   | { ok: true; limits: UsageLimits }
   | { ok: false; errors: LimitConfigError[] };
 
-export type UsageStatus = "DISABLED" | "UNCONFIGURED" | "ACTIVE" | "WARNING" | "BLOCKED";
+export type UsageStatus =
+  | "DISABLED"
+  | "UNCONFIGURED"
+  | "ACTIVE"
+  | "WARNING"
+  | "BLOCKED";
 
 export const DEFAULT_GLOBAL_DAILY_LIMIT = 100;
 export const DEFAULT_GLOBAL_MONTHLY_LIMIT = 1000;
 export const DEFAULT_WARN_RATIO = 0.8;
-/**
- * live 모드에서 이 값을 넘는 월 한도는 유료 사용을 명시적으로 허용해야 쓸 수 있다.
- * Google의 실제 무료 사용량은 SKU와 계약마다 다르므로 Cloud Console에서 확인한다.
- */
-export const LIVE_MONTHLY_SAFETY_CEILING = 4500;
-
 type Env = Record<string, string | undefined>;
 
 function positiveInteger(
@@ -75,12 +74,32 @@ function positiveInteger(
 }
 
 /** 환경 변수에서 한도를 읽는다. 잘못된 설정은 요청을 막도록 오류로 돌려준다. */
-export function readUsageLimits(env: Env, mode: ExternalApiMode): LimitConfigResult {
+export function readUsageLimits(env: Env): LimitConfigResult {
   const errors: LimitConfigError[] = [];
-  const globalDay = positiveInteger(env, "API_DAILY_LIMIT", DEFAULT_GLOBAL_DAILY_LIMIT, errors);
-  const globalMonth = positiveInteger(env, "API_MONTHLY_LIMIT", DEFAULT_GLOBAL_MONTHLY_LIMIT, errors);
-  const userDay = positiveInteger(env, "API_USER_DAILY_LIMIT", globalDay, errors);
-  const userMonth = positiveInteger(env, "API_USER_MONTHLY_LIMIT", globalMonth, errors);
+  const globalDay = positiveInteger(
+    env,
+    "API_DAILY_LIMIT",
+    DEFAULT_GLOBAL_DAILY_LIMIT,
+    errors,
+  );
+  const globalMonth = positiveInteger(
+    env,
+    "API_MONTHLY_LIMIT",
+    DEFAULT_GLOBAL_MONTHLY_LIMIT,
+    errors,
+  );
+  const userDay = positiveInteger(
+    env,
+    "API_USER_DAILY_LIMIT",
+    globalDay,
+    errors,
+  );
+  const userMonth = positiveInteger(
+    env,
+    "API_USER_MONTHLY_LIMIT",
+    globalMonth,
+    errors,
+  );
 
   let warnRatio = DEFAULT_WARN_RATIO;
   const rawRatio = env.API_USAGE_WARN_RATIO;
@@ -93,16 +112,6 @@ export function readUsageLimits(env: Env, mode: ExternalApiMode): LimitConfigRes
       });
     else warnRatio = ratio;
   }
-
-  if (
-    mode === "live" &&
-    globalMonth > LIVE_MONTHLY_SAFETY_CEILING &&
-    env.API_ALLOW_PAID_USAGE !== "true"
-  )
-    errors.push({
-      name: "API_MONTHLY_LIMIT",
-      message: `실제 API의 월 한도가 ${LIVE_MONTHLY_SAFETY_CEILING}회를 넘으면 API_ALLOW_PAID_USAGE=true로 유료 사용을 명시해야 해요.`,
-    });
 
   if (errors.length) return { ok: false, errors };
   return {
@@ -126,12 +135,16 @@ const CHECK_ORDER: readonly { scope: UsageScope; window: UsageWindow }[] = [
  * 요청 하나를 더 보내도 되는지 판단한다.
  * 모든 한도에서 used < limit이면 허용하고, 허용 후 사용률이 warnRatio 이상인 한도는 경고로 돌려준다.
  */
-export function evaluateUsage(counts: UsageCounts, limits: UsageLimits): UsageDecision {
+export function evaluateUsage(
+  counts: UsageCounts,
+  limits: UsageLimits,
+): UsageDecision {
   const warnings: UsageBreach[] = [];
   for (const { scope, window } of CHECK_ORDER) {
     const used = counts[scope][window];
     const limit = limits[scope][window];
-    if (used >= limit) return { allowed: false, exceeded: { scope, window, used, limit } };
+    if (used >= limit)
+      return { allowed: false, exceeded: { scope, window, used, limit } };
     if ((used + 1) / limit >= limits.warnRatio)
       warnings.push({ scope, window, used: used + 1, limit });
   }
@@ -147,7 +160,8 @@ export function usageStatus(
   if (!enabled) return "DISABLED";
   if (!config.ok) return "UNCONFIGURED";
   const { limits } = config;
-  if (global.day >= limits.global.day || global.month >= limits.global.month) return "BLOCKED";
+  if (global.day >= limits.global.day || global.month >= limits.global.month)
+    return "BLOCKED";
   if (
     global.day / limits.global.day >= limits.warnRatio ||
     global.month / limits.global.month >= limits.warnRatio

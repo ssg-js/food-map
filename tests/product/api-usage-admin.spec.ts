@@ -26,8 +26,8 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
   );
   const db = new PrismaClient({ datasourceUrl: env.DATABASE_URL });
   const [clock] = await db.$queryRaw<{ day: string; month: string }[]>`
-    SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM-DD') AS day,
-      to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM') AS month`;
+    SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS day,
+      to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM') AS month`;
   const dailyId = `mock:ALL:global:${clock.day}`;
   const failedId = `mock:SEARCH_FAILED:global:${clock.month}`;
   const before = await db.apiUsage.findMany({
@@ -36,12 +36,26 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
   try {
     await db.apiUsage.upsert({
       where: { id: dailyId },
-      create: { id: dailyId, mode: "mock", api: "ALL", scope: "global", period: clock.day, count: WARNING_COUNT },
+      create: {
+        id: dailyId,
+        mode: "mock",
+        api: "ALL",
+        scope: "global",
+        period: clock.day,
+        count: WARNING_COUNT,
+      },
       update: { count: WARNING_COUNT },
     });
     await db.apiUsage.upsert({
       where: { id: failedId },
-      create: { id: failedId, mode: "mock", api: "SEARCH_FAILED", scope: "global", period: clock.month, count: 2 },
+      create: {
+        id: failedId,
+        mode: "mock",
+        api: "SEARCH_FAILED",
+        scope: "global",
+        period: clock.month,
+        count: 2,
+      },
       update: { count: 2 },
     });
 
@@ -55,8 +69,12 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
     expect(usage.configErrors).toEqual([]);
 
     await page.goto("/admin/api-usage");
-    await expect(page.getByRole("heading", { name: /한도 경고/ })).toBeVisible();
-    await expect(page.getByText("이번 달 외부 API 실패: SEARCH 2회")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /한도 경고/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("이번 달 외부 API 실패: SEARCH 2회"),
+    ).toBeVisible();
     await expect(page.getByText(/계정별 한도: 하루 80회/)).toBeVisible();
 
     // 일반 사용자는 관리자 사용량을 볼 수 없다.
@@ -64,7 +82,9 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
     expect((await page.request.get("/api/admin/usage")).status()).toBe(401);
   } finally {
     // 다른 제품 테스트가 쓰는 사용량을 원래대로 돌려 놓는다.
-    await db.apiUsage.deleteMany({ where: { id: { in: [dailyId, failedId] } } });
+    await db.apiUsage.deleteMany({
+      where: { id: { in: [dailyId, failedId] } },
+    });
     for (const row of before) await db.apiUsage.create({ data: row });
     await db.$disconnect();
   }

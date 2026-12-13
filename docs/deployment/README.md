@@ -31,9 +31,8 @@ npm run dev
 - `AUTH_BASE_URL`: 운영의 정확한 `https://서비스도메인` origin. path/query/userinfo 없이 설정한다.
 - `AUTH_TRUSTED_ORIGINS`: 허용할 HTTPS origin을 쉼표로 구분. 운영에서는 localhost·와일드카드를 포함하지 않는다.
 - `EXTERNAL_API_MODE=mock`: 최초 검증 배포에서 비용을 발생시키지 않는 권장 시작값. 실제 연결 여부를 사용자가 혼동하지 않게 모의 표시를 유지한다.
-- live로 바꿀 때 `GOOGLE_PLACES_ENABLED`, 서버용 `GOOGLE_PLACES_API_KEY`, `GOOGLE_MAPS_BROWSER_ENABLED`, 공개 브라우저용 `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`를 별도로 설정한다. 이 서비스는 검색 결과를 지도에 표시하므로 live 모드에서 실제 지도 설정도 요구한다.
-- `API_DAILY_LIMIT`, `API_MONTHLY_LIMIT`: 서비스 전체의 일·월 외부 API 한도(양의 정수, 기본 100/1000). `API_USER_DAILY_LIMIT`, `API_USER_MONTHLY_LIMIT`: 계정별 한도(비우면 전체 한도와 같음). `API_USAGE_WARN_RATIO`: 경고 비율(기본 0.8). live에서 월 한도가 4500을 넘으면 `API_ALLOW_PAID_USAGE=true`가 필요하다. 이 값들은 앱의 보수적 한도이며 제공자의 무료량이나 무과금 보증이 아니다. 자세한 동작은 `docs/features/api-usage-limits.md`.
-- Monitoring은 기본 비활성이다. 나중에 연결할 때만 `GOOGLE_CLOUD_PROJECT`, `GOOGLE_MONITORING_ENABLED=true`, 최소 Monitoring 조회 권한의 서버 인증을 사용한다. 키 파일을 Git·앱 번들에 넣지 않는다.
+- live로 바꿀 때 서버용 `PUBLIC_DATA_SERVICE_KEY`(공공데이터포털 상가정보)와 공개 브라우저용 `NEXT_PUBLIC_NAVER_MAP_KEY_ID`(네이버 지도 Client ID)를 설정한다. 이 서비스는 검색 결과를 지도에 표시하므로 live 모드에서 실제 지도 설정도 요구한다.
+- `API_DAILY_LIMIT`, `API_MONTHLY_LIMIT`: 서비스 전체의 일·월 외부 API 한도(양의 정수, 기본 100/1000). `API_USER_DAILY_LIMIT`, `API_USER_MONTHLY_LIMIT`: 계정별 한도(비우면 전체 한도와 같음). `API_USAGE_WARN_RATIO`: 경고 비율(기본 0.8). 일·월은 한국 시간(KST) 기준이다. 공공데이터포털 개발계정의 일일 트래픽보다 `API_DAILY_LIMIT`을 작게 둔다. 자세한 동작은 `docs/features/api-usage-limits.md`.
 - 앱 릴리스 `EXPO_PUBLIC_API_URL`: 운영 HTTPS origin. 서버 비밀키를 `NEXT_PUBLIC_*`/`EXPO_PUBLIC_*`에 넣지 않는다. 앱 bundleIdentifier/package와 스토어별 권한·서명은 실제 릴리스 준비 시 별도로 확정한다.
 
 `NEXT_PUBLIC_*`는 웹 빌드 시 고정된다. 키·도메인 변경 뒤에는 같은 환경으로 다시 빌드해야 한다. `EXPO_PUBLIC_*`도 앱 export/build 시 고정되므로 단순 서버 재시작으로 바뀌지 않는다.
@@ -82,16 +81,13 @@ Vercel을 선택하면 저장소 루트가 Next 프로젝트여야 하며 build 
 
 기본 CSP는 `base-uri`, `object-src`, `frame-ancestors`, `form-action` 제약이다. 같은 origin iframe을 허용하여 앱 지도를 유지한다. 모든 스크립트 실행을 제한하는 nonce 기반 CSP는 아직 적용하지 않았으며, 향후 Google SDK와 Next hydration을 함께 검증하여 도입한다. 헤더만으로 XSS가 모두 해결됐다고 판단하지 않는다.
 
-## 7. Google live 전환 게이트
+## 7. live 전환 게이트
 
-[Google 비용 관리](https://developers.google.com/maps/billing-and-pricing/manage-costs)에서 안내하듯 예산 알림과 API quota는 역할이 다르다. 브라우저 지도 로드는 서버 Places 요청 카운터를 통과하지 않는다. 내부 카운터만으로 모든 SKU 비용을 차단할 수 없다.
-
-- 서버 Places 키와 공개 Maps JavaScript 키를 분리하고 각 키에 필요한 API만 허용한다. 브라우저 키는 실제 HTTPS 도메인 referrer로 제한한다. 서버 키는 가능한 고정 egress IP 또는 공급자가 지원하는 안전한 인증 경계를 쓴다.
-- 개발·미리보기·운영의 프로젝트/키를 분리하고 불필요한 API를 비활성화한다. quota와 결제 알림을 **사용 SKU별로** 확인한다.
-- 외부 API 한도 환경 변수를 확인한다. 2026-12-08부터 월별 예산 행(`GoogleSearchBudget`)을 수동으로 만들 필요가 없고, 요청 경로에서 쓰지 않는다. 현재 사용량은 `/admin/api-usage`에서 확인한다.
-- 예산 초기화는 실제 사용량을 확인한 뒤 운영자가 명시적으로 수행한다. `scripts/search-budget.mjs`는 중복 초기화/카운터 리셋을 허용하지 않는다. 월이 바뀌면 검증된 새 예산이 없을 때 차단한다.
-- 실제 지도와 출처 표기를 유지하고 [Places 정책](https://developers.google.com/maps/documentation/places/web-service/policies)에 맞게 공개 `/terms`, `/privacy`의 운영자·연락처·처리 위치·보관 기간 등을 확정한다. 현재 문서는 기술적 처리 안내 초안이다.
-- live 키가 설정돼 있다는 사실과 콘솔 제한이 검증됐다는 사실은 다르다. 콘솔 설정은 이번 코드 감사에서 조회/변경하지 않았다.
+- 공공데이터포털 상가정보 서비스 키는 서버에만 둔다. 개발계정의 일일 트래픽 한도를 확인하고, 운영 트래픽이 필요하면 운영계정을 신청한다. `API_DAILY_LIMIT`은 포털 한도보다 작게 둔다.
+- 네이버 지도 Client ID는 브라우저에 공개되는 값이다. 네이버 클라우드 콘솔의 Maps Application에서 Web 서비스 URL을 실제 HTTPS 도메인으로만 제한하고, 개발·운영 Application을 분리한다. 지도 로드는 서버 카운터를 거치지 않으므로 콘솔의 이용량을 따로 확인한다.
+- 외부 API 한도 환경 변수를 확인한다. 현재 사용량은 `/admin/api-usage`에서 확인한다.
+- 가게 정보 출처(소상공인시장진흥공단 상가(상권)정보)와 지도 표기를 유지하고, 공개 `/terms`, `/privacy`의 운영자·연락처·처리 위치·보관 기간 등을 확정한다. 현재 문서는 기술적 처리 안내 초안이다.
+- live 키가 설정돼 있다는 사실과 콘솔 제한이 검증됐다는 사실은 다르다.
 
 ## 8. 출시 인수 확인
 
@@ -102,11 +98,10 @@ Vercel을 선택하면 저장소 루트가 Next 프로젝트여야 하며 build 
 ## 9. 장애·복구와 운영 기록
 
 - 배포 artifact/커밋 ID와 migration 상태를 남긴다. 이상 시 이전 코드 artifact로 롤백하되 DB migration을 임의 역실행하거나 reset하지 않는다.
-- DB/Google 장애에서는 검색을 막는 현재 동작을 유지한다. 카운터 오류 때문에 무제한 외부 호출로 우회하지 않는다.
+- DB·공공데이터 장애에서는 검색을 막는 현재 동작을 유지한다. 카운터 오류 때문에 무제한 외부 호출로 우회하지 않는다.
 - 초기 설정 중 프로세스가 종료되어 BootstrapState가 CLAIMED로 남으면 서버를 멈추고 백업한 뒤 User/Account 생성 여부와 실행 중 설정 요청이 없는지 확인한다. 무조건 READY로 바꾸는 자동 복구는 중복 계정 생성 경합을 만들 수 있어 제공하지 않는다.
 - 비밀번호·복구 키를 모두 잃은 경우 비밀번호 조회는 불가능하다. 무단 사용자 삭제 대신 별도 운영자 복구 절차와 안전한 백업을 사용한다.
 - 로그인 시도·사용량·만료 세션·백업의 보관 기간을 확정한다. 새 로그인 시도 행은 기간 prefix로 제한 청소하지만 과거 해시 행의 일괄 삭제는 이 감사에서 실행하지 않았다.
-- Monitoring을 나중에 연결할 때 최대 페이지 수·최대 실행 시간과 서버리스 제한을 맞춘다. 현재 수집 결과는 관측 횟수이며 남은 무료 사용량·확정 청구액이 아니다.
 
 ## 10. 아직 자동화하지 않은 것
 

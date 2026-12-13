@@ -8,7 +8,7 @@ live 모드에서 장소 검색이 항상 막혔다. 검색할 때마다 `Google
 
 # Decision
 
-- 사용량 정책을 `ApiUsage` 하나로 통합한다. 기간(태평양 시간 일·월)이 바뀌면 새 행으로 자동 집계하므로 수동 개방이 필요 없다.
+- 사용량 정책을 `ApiUsage` 하나로 통합한다. 기간(한국 시간 일·월, 2026-12-13 전에는 미국 태평양 시간)이 바뀌면 새 행으로 자동 집계하므로 수동 개방이 필요 없다.
 - 서비스 전체 한도와 계정별 한도를 일·월 단위로 따로 둔다. 하나라도 넘으면 요청 전체를 막고 아무 집계도 남기지 않는다.
 - 경고 비율 이상 사용하면 서버 로그에 경고를 남기고 관리자 화면에 WARNING을 표시한다.
 - 외부 호출 실패를 `{API}_FAILED`로 따로 집계한다.
@@ -19,9 +19,10 @@ live 모드에서 장소 검색이 항상 막혔다. 검색할 때마다 `Google
 
 | 위치 | 역할 |
 |---|---|
-| `src/shared/lib/google-places/usage-policy.ts` | 환경 변수 해석(`readUsageLimits`), 허용·차단·경고 판단(`evaluateUsage`), 관리자 상태(`usageStatus`). DB 없는 순수 함수 |
-| `src/shared/lib/google-places/personal-budget.ts` | `reservePersonalRequest`: advisory lock 트랜잭션에서 4개 한도를 확인하고 8개 집계를 올린다. `recordExternalFailure`: 실패 집계 |
-| `src/shared/lib/google-places/search-handler.ts` | 예약 후 외부 호출, 실패 시 `onFailure` |
+| `src/shared/lib/api-usage/usage-policy.ts` | 환경 변수 해석(`readUsageLimits`), 허용·차단·경고 판단(`evaluateUsage`), 관리자 상태(`usageStatus`). DB 없는 순수 함수 |
+| `src/shared/lib/api-usage/personal-budget.ts` | `reservePersonalRequest`: advisory lock 트랜잭션에서 4개 한도를 확인하고 8개 집계를 올린다. `recordExternalFailure`: 실패 집계 |
+| `src/shared/lib/api-usage/blocked-error.ts` | 차단 오류(`SearchBlockedError`)와 클라이언트 공유 코드 |
+| `src/shared/lib/public-data/store-handlers.ts` | 예약 후 외부 호출, 실패 시 `onFailure` |
 | `src/app/api/places/search/route.ts`, `src/app/api/places/[id]/route.ts` | 예약과 실패 기록 연결 |
 | `src/app/api/admin/usage/route.ts`, `src/widgets/admin/ui/AdminDashboard.tsx` | 상태, 계정 한도, 경고, 설정 오류, 실패 횟수 표시 |
 | `src/shared/config/deployment.ts` | 배포 전 한도 설정 검사(정책과 같은 규칙) |
@@ -33,7 +34,6 @@ live 모드에서 장소 검색이 항상 막혔다. 검색할 때마다 `Google
 | `API_DAILY_LIMIT` / `API_MONTHLY_LIMIT` | 100 / 1000 | 서비스 전체의 일·월 한도 |
 | `API_USER_DAILY_LIMIT` / `API_USER_MONTHLY_LIMIT` | 전체 한도와 같음 | 계정별 일·월 한도 |
 | `API_USAGE_WARN_RATIO` | 0.8 | 경고 비율 |
-| `API_ALLOW_PAID_USAGE` | false | live 월 한도 4500 초과 허용 |
 
 집계 ID는 `{mode}:{api}:{scope}:{period}`다. `api`는 `ALL`(합계), `SEARCH`, `DETAILS`, `{API}_FAILED`, `scope`는 `global` 또는 `user:{id}`다.
 
@@ -46,7 +46,7 @@ live 모드에서 장소 검색이 항상 막혔다. 검색할 때마다 `Google
 
 # Retrospective
 
-- 실패한 호출도 환불하지 않는 보수적 집계다. Google이 과금하지 않는 실패까지 한도를 쓴다.
+- 실패한 호출도 환불하지 않는 보수적 집계다. 제공자가 트래픽으로 세지 않는 실패까지 한도를 쓴다.
 - 분 단위 폭주 제한은 없다. 필요하면 같은 테이블에 짧은 기간 키를 추가할 수 있지만 오래된 행 정리가 필요하다.
-- `GoogleSearchBudget`, `GoogleSearchDailyUsage` 테이블과 `search-budget.ts`의 예약 함수, `npm run search:budget`은 요청 경로에서 쓰지 않는다. 삭제는 스키마 변경이라 별도로 결정한다.
-- 내부 카운터는 Google 청구량이 아니다. Cloud Console의 API별 quota와 예산 알림을 함께 설정한다.
+- 2026-12-13: Google 시절의 `GoogleSearchBudget`, `GoogleSearchDailyUsage`, `GoogleMonitoringSnapshot` 테이블과 예약 함수, `npm run search:budget`, Google Monitoring 조회를 지웠다(`prisma/migrations/20261213010000_drop_google_usage_tables`). 집계 기준을 한국 시간으로 바꾸고 Google 유료 사용 상한(`API_ALLOW_PAID_USAGE`)도 없앴다.
+- 내부 카운터는 공공데이터포털의 공식 트래픽 집계가 아니다. 포털 마이페이지의 사용량을 함께 확인한다.

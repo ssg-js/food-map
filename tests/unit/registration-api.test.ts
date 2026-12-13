@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   createRegistrationApi,
+  isSearchBlocked,
   normalizeCategoryName,
+  RegistrationApiError,
 } from "../../packages/registration/src/api";
 
 test("search is submitted explicitly and short queries never reach the server", async () => {
@@ -89,4 +91,25 @@ test("requests use no-store and signal; sensitive data never needs local storage
   await api.categories();
   assert.equal(options?.cache, "no-store");
   assert.ok(options?.signal instanceof AbortSignal);
+});
+
+test("clients preserve machine-readable limit code and reset time", async () => {
+  const api = createRegistrationApi("", async () =>
+    Response.json(
+      {
+        code: "SEARCH_LIMIT_REACHED",
+        message: "한도",
+        resetAt: "2026-12-01T15:00:00.000Z",
+      },
+      { status: 429 },
+    ),
+  );
+  await assert.rejects(
+    api.search("성수"),
+    (e: unknown) =>
+      e instanceof RegistrationApiError &&
+      isSearchBlocked(e) &&
+      e.status === 429 &&
+      !!e.resetAt,
+  );
 });

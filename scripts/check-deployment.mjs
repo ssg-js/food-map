@@ -30,7 +30,7 @@ else {
   console.log(
     errors
       ? `배포 사전검증 실패: ${errors}개 설정을 확인하세요.`
-      : "설정 검사 통과. 실제 인프라·Google 설정의 검증을 대신하지 않습니다.",
+      : "설정 검사 통과. 실제 인프라·외부 API 설정의 검증을 대신하지 않습니다.",
   );
 }
 process.exitCode = errors ? 1 : 0;

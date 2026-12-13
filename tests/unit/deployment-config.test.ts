@@ -81,8 +81,10 @@ test("live mode requires the public data key and map credentials plus bounded in
       "PUBLIC_DATA_KEY",
     ),
   );
+  // 공공데이터는 사용량 과금이 없어 큰 월 한도도 허용한다(Google 유료 상한 제거).
+  assert.deepEqual(errors({ ...configured, API_MONTHLY_LIMIT: "999999" }), []);
   assert.ok(
-    errors({ ...configured, API_MONTHLY_LIMIT: "999999" }).includes(
+    errors({ ...configured, API_MONTHLY_LIMIT: "0" }).includes(
       "API_MONTHLY_LIMIT",
     ),
   );
