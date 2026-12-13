@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "../prisma";
 import { externalMode } from "../public-data/provider";
-import { SearchBlockedError } from "./search-budget";
+import { SearchBlockedError } from "./blocked-error";
 import {
   evaluateUsage,
   readUsageLimits,
@@ -10,7 +10,6 @@ import {
   type UsageCounts,
 } from "./usage-policy";
 
-/** 한도를 차지하는 외부 API 종류 */
 /** 한도를 차지하는 외부 API 종류(공공데이터 상가정보: 사각형 검색, 단일 가게, 건물 단위) */
 export type ExternalApi = "SEARCH" | "DETAILS" | "BUILDING";
 /** 모든 외부 API가 함께 쓰는 한도 */
@@ -24,13 +23,15 @@ interface BillingClock {
   nextMonth: Date;
 }
 
-/** Google 청구 기준인 미국 태평양 시간으로 오늘과 이번 달, 다음 갱신 시각을 DB 시계로 구한다. */
-async function readClock(tx: Prisma.TransactionClient | PrismaClient): Promise<BillingClock> {
+/** 한국 시간(KST)으로 오늘과 이번 달, 다음 갱신 시각을 DB 시계로 구한다. 공공데이터포털 일일 한도도 KST 자정에 갱신된다. */
+async function readClock(
+  tx: Prisma.TransactionClient | PrismaClient,
+): Promise<BillingClock> {
   const [clock] = await tx.$queryRaw<BillingClock[]>`
-    SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles', 'YYYY-MM') AS month,
-      to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles', 'YYYY-MM-DD') AS day,
-      (date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles') + interval '1 day') AT TIME ZONE 'America/Los_Angeles' AS "nextDay",
-      (date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles') + interval '1 month') AT TIME ZONE 'America/Los_Angeles' AS "nextMonth"`;
+    SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul', 'YYYY-MM') AS month,
+      to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul', 'YYYY-MM-DD') AS day,
+      (date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul') + interval '1 day') AT TIME ZONE 'Asia/Seoul' AS "nextDay",
+      (date_trunc('month', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul') + interval '1 month') AT TIME ZONE 'Asia/Seoul' AS "nextMonth"`;
   if (!clock) throw new Error("No database clock");
   return clock;
 }
@@ -52,7 +53,7 @@ export async function reservePersonalRequest(
   env: Record<string, string | undefined> = process.env,
 ): Promise<void> {
   const mode = externalMode();
-  const config = readUsageLimits(env, mode);
+  const config = readUsageLimits(env);
   if (!config.ok) {
     logUsage("api_usage_unconfigured", {
       mode,
@@ -103,7 +104,10 @@ export async function reservePersonalRequest(
           exceeded.scope === "user"
             ? "내 계정의 조회 한도에 도달했어요. 한도가 갱신된 뒤 다시 이용해주세요."
             : "서비스의 조회 한도에 도달했어요. 한도가 갱신된 뒤 다시 이용해주세요.",
-          (exceeded.window === "day" ? clock.nextDay : clock.nextMonth).toISOString(),
+          (exceeded.window === "day"
+            ? clock.nextDay
+            : clock.nextMonth
+          ).toISOString(),
         );
       }
       warnings = decision.warnings;
@@ -126,7 +130,8 @@ export async function reservePersonalRequest(
       "사용량을 확인할 수 없어 조회를 중단했어요.",
     );
   }
-  for (const warning of warnings) logUsage("api_usage_warning", { mode, api, ...warning });
+  for (const warning of warnings)
+    logUsage("api_usage_warning", { mode, api, ...warning });
 }
 
 /** 외부 API 호출이 실패한 횟수를 서비스 전체 기준으로 기록한다. 기록 실패는 응답에 영향을 주지 않는다. */

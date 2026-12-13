@@ -150,7 +150,7 @@ export function inspectDeployment(
       "BROWSER_MAP_KEY",
       "live 지도에는 네이버 지도 Client ID(NEXT_PUBLIC_NAVER_MAP_KEY_ID)가 필요합니다.",
     );
-  // 외부 API 사용량 한도. src/shared/lib/google-places/usage-policy.ts의 readUsageLimits와
+  // 외부 API 사용량 한도. src/shared/lib/api-usage/usage-policy.ts의 readUsageLimits와
   // 같은 규칙이다. 이 파일은 Node가 직접 불러오므로 import 없이 둔다(tests/unit/usage-policy.test.ts가 일치를 확인).
   for (const name of [
     "API_DAILY_LIMIT",
@@ -173,12 +173,6 @@ export function inspectDeployment(
         "API_USAGE_WARN_RATIO는 0보다 크고 1 이하인 숫자여야 해요.",
       );
   }
-  const monthly = Number(env.API_MONTHLY_LIMIT || 1000);
-  if (live && monthly > 4500 && env.API_ALLOW_PAID_USAGE !== "true")
-    fail(
-      "API_MONTHLY_LIMIT",
-      "실제 API의 월 한도가 4500회를 넘으면 API_ALLOW_PAID_USAGE=true로 유료 사용을 명시해야 해요.",
-    );
   if (production && env.FOOD_MAP_PRODUCT_TEST === "true")
     fail("TEST_PRELOAD", "운영 환경에서 제품 테스트 전용 설정을 제거하세요.");
   if (live) {
@@ -188,7 +182,7 @@ export function inspectDeployment(
     );
     warn(
       "LIVE_BUDGET",
-      "운영 DB의 현재 월 공유 예산과 기존 사용량은 별도로 확인해야 합니다. 이 검사는 DB나 Google에 접속하지 않습니다.",
+      "현재 사용량은 /admin/api-usage에서 확인하세요. 이 검사는 DB나 외부 API에 접속하지 않습니다.",
     );
   }
   if (production) {

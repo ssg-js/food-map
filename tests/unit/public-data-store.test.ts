@@ -17,7 +17,7 @@ import {
   type StoreDependencies,
 } from "../../src/shared/lib/public-data/store-handlers";
 import { mockStoreFetch } from "../../src/shared/lib/public-data/provider";
-import { SearchBlockedError } from "../../src/shared/lib/google-places/search-budget";
+import { SearchBlockedError } from "../../src/shared/lib/api-usage/blocked-error";
 
 const area = { south: 37.54, west: 127.04, north: 37.55, east: 127.06 };
 const store = (over: Partial<PublicStore> = {}): PublicStore => ({

@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
-import { SearchBlockedError } from "../../src/shared/lib/google-places/search-budget";
+import { SearchBlockedError } from "../../src/shared/lib/api-usage/blocked-error";
 import {
   recordExternalFailure,
   reservePersonalRequest,
-} from "../../src/shared/lib/google-places/personal-budget";
+} from "../../src/shared/lib/api-usage/personal-budget";
 
 /**
  * 실제 PostgreSQL에서 사용량 예약·차단·동시성·실패 기록을 확인한다.
@@ -33,17 +33,16 @@ test(
           data: { id, name: id, email: `${id}@local.invalid` },
         });
       const [clock] = await db.$queryRaw<{ day: string; month: string }[]>`
-        SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM-DD') AS day,
-          to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM') AS month`;
+        SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS day,
+          to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM') AS month`;
       const count = async (id: string) =>
         (await db.apiUsage.findUnique({ where: { id } }))?.count ?? 0;
 
-      await test("월 예산 행을 따로 만들지 않아도 live 검색이 예약된다", async () => {
+      await test("live 검색은 별도 예산 설정 없이 ApiUsage에 예약된다", async () => {
         await reservePersonalRequest("alice", "SEARCH", db, {});
         assert.equal(await count(`live:ALL:global:${clock.day}`), 1);
         assert.equal(await count(`live:ALL:global:${clock.month}`), 1);
         assert.equal(await count(`live:SEARCH:user:alice:${clock.day}`), 1);
-        assert.equal(await db.googleSearchBudget.count(), 0);
       });
 
       await test("계정 한도는 그 계정만 막는다", async () => {

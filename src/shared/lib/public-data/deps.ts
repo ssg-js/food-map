@@ -2,7 +2,7 @@ import {
   recordExternalFailure,
   reservePersonalRequest,
   type ExternalApi,
-} from "../google-places/personal-budget";
+} from "../api-usage/personal-budget";
 import { storeFetch, storeServiceKey } from "./provider";
 import type { StoreDependencies } from "./store-handlers";
 

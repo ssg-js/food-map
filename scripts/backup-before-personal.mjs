@@ -15,14 +15,7 @@ url.searchParams.set("connection_limit", "1");
 const db = new PrismaClient({ datasourceUrl: url.toString() });
 try {
   const data = {};
-  for (const table of [
-    "Restaurant",
-    "Category",
-    "RestaurantCategory",
-    "GoogleSearchBudget",
-    "GoogleSearchDailyUsage",
-    "GoogleMonitoringSnapshot",
-  ])
+  for (const table of ["Restaurant", "Category", "RestaurantCategory"])
     data[table] = await db.$queryRawUnsafe(`SELECT * FROM public."${table}"`);
   const path = `/private/tmp/food-map-before-personal-${Date.now()}.json`;
   await writeFile(path, JSON.stringify(data), { mode: 0o600 });

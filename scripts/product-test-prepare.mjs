@@ -46,11 +46,6 @@ try {
     });
   }
   await db.bootstrapState.create({ data: { id: "personal", state: "DONE" } });
-  const [clock] =
-    await db.$queryRaw`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'America/Los_Angeles','YYYY-MM') AS month`;
-  await db.googleSearchBudget.create({
-    data: { month: clock.month, used: 0, limit: 4500, dailyLimit: 100 },
-  });
   await writeFile(
     "/private/tmp/food-map-product-test-env.json",
     JSON.stringify({
@@ -63,12 +58,13 @@ try {
       AUTH_BASE_URL: "http://127.0.0.1:3300",
       AUTH_TRUSTED_ORIGINS: "http://127.0.0.1:3300",
       ADMIN_ACCESS_KEY: "product-test-only-access-key-0123456789",
-      GOOGLE_SEARCH_LIMITS_DISABLED: "false",
       FOOD_MAP_PRODUCT_TEST: "true",
       schema,
     }),
   );
-  console.log("Isolated product DB prepared; external Google calls mocked");
+  console.log(
+    "Isolated product DB prepared; external public data calls mocked",
+  );
 } finally {
   await db.$disconnect();
 }
