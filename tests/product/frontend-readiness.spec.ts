@@ -31,8 +31,8 @@ test("public service policies remain readable before login", async ({
     ).toBe(true);
   }
   await expect(
-    page.getByRole("link", { name: "Google 개인정보처리방침", exact: true }),
-  ).toHaveAttribute("href", "https://policies.google.com/privacy");
+    page.getByRole("link", { name: "네이버 개인정보처리방침", exact: true }),
+  ).toHaveAttribute("href", "https://policy.naver.com/policy/privacy.html");
   await page.screenshot({
     path: `docs/screenshots/service-policy-${info.project.name}.png`,
     fullPage: true,
