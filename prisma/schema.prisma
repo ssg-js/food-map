@@ -78,30 +78,6 @@ enum CategoryKind {
   UNCLASSIFIED
 }
 
-// One shared budget across all server instances and API keys. Never auto-created.
-model GoogleSearchBudget {
-  month      String   @id
-  used       Int
-  limit      Int
-  day        String   @default("")
-  dailyUsed  Int      @default(0)
-  dailyLimit Int      @default(100)
-  updatedAt  DateTime @default(now()) @updatedAt
-}
-
-model GoogleSearchDailyUsage {
-  day  String @id
-  used Int    @default(0)
-}
-
-model GoogleMonitoringSnapshot {
-  id        String   @id
-  projectId String
-  month     String
-  payload   Json
-  fetchedAt DateTime @default(now())
-}
-
 model User {
   recoveryKey     RecoveryKey?
   id              String       @id
