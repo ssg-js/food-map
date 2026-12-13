@@ -265,7 +265,8 @@ test("mock store search, three-group filter, map and responsive UI", async ({
   expect((await query.json()).total).toBe(1);
   const external: string[] = [];
   page.on("request", (r) => {
-    if (/googleapis|gstatic/.test(r.url())) external.push(r.url());
+    if (/googleapis|gstatic|map\.naver|pstatic\.net/.test(r.url()))
+      external.push(r.url());
   });
   await page.goto("/map");
   await page

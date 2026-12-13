@@ -79,7 +79,7 @@ export async function GET() {
             ? snapshot
             : null,
         browserMapEnabled:
-          mode === "live" && process.env.GOOGLE_MAPS_BROWSER_ENABLED === "true",
+          mode === "live" && !!process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID?.trim(),
         fetchedAt: new Date().toISOString(),
       },
       { headers: privateHeaders },

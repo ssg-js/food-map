@@ -73,8 +73,7 @@ test("live mode requires the public data key and map credentials plus bounded in
   const configured = {
     ...live,
     PUBLIC_DATA_SERVICE_KEY: "fixture-public-data-key",
-    GOOGLE_MAPS_BROWSER_ENABLED: "true",
-    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "fixture-browser-key",
+    NEXT_PUBLIC_NAVER_MAP_KEY_ID: "fixture-naver-key-id",
   };
   assert.deepEqual(errors(configured), []);
   assert.ok(

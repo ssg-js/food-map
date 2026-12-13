@@ -211,7 +211,7 @@ export function PlaceRegistrationPanel({
                       <>
                         <div className="section-heading">
                           <h2>
-                            {flow.resultLabel}{" "}
+                            검색 결과{" "}
                             <span>{flow.search.data.length}곳</span>
                           </h2>
                           <span className="small-muted">

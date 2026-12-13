@@ -152,8 +152,7 @@ test("배포 설정 검사와 사용량 정책이 같은 한도 설정을 같은
     DEPLOYMENT_ENV: "local",
     EXTERNAL_API_MODE: "live",
     PUBLIC_DATA_SERVICE_KEY: "fixture-public-data-key",
-    GOOGLE_MAPS_BROWSER_ENABLED: "true",
-    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "fixture-browser-key",
+    NEXT_PUBLIC_NAVER_MAP_KEY_ID: "fixture-naver-key-id",
   };
   const samples: Record<string, string>[] = [
     {},

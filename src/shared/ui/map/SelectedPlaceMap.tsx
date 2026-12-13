@@ -1,13 +1,12 @@
 "use client";
-import type { MapPickTarget, MapViewport, Place } from "@food-map/registration";
-import { GooglePointMap } from "./GooglePointMap";
+import type { MapViewport, Place } from "@food-map/registration";
+import { PointMap } from "./PointMap";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 export function SelectedPlaceMap({
   apiKey,
   selectedPlace,
   points,
   onSelect,
-  onPick,
   mode = "mock",
   searchMode = false,
   fitPoints,
@@ -26,8 +25,6 @@ export function SelectedPlaceMap({
   onHover?: (id: string | null) => void;
   points?: Place[];
   onSelect?: (p: Place) => void;
-  /** 지도에서 위치를 골랐을 때. 등록 화면(searchMode)에서만 쓴다. */
-  onPick?: (target: MapPickTarget) => void;
   mode?: "mock" | "live";
   selectedPlace?: Place | null;
 }) {
@@ -155,7 +152,7 @@ export function SelectedPlaceMap({
       }}
     >
       {mode === "mock" || apiKey ? (
-        <GooglePointMap
+        <PointMap
           mode={mode}
           userLocation={userLocation}
           centerRevision={centerRevision}
@@ -176,17 +173,6 @@ export function SelectedPlaceMap({
               onSelect?.(p);
             }
           }}
-          onPick={
-            searchMode && onPick
-              ? (target) => {
-                  placeChosen.current = true;
-                  requestVersion.current++;
-                  setLocating(false);
-                  setMessage("");
-                  onPick(target);
-                }
-              : undefined
-          }
           latitude={center.latitude}
           longitude={center.longitude}
           title={name ?? "선택 장소"}
@@ -196,7 +182,7 @@ export function SelectedPlaceMap({
           {q
             ? !apiKey
               ? "지도 연결 설정을 확인해주세요."
-              : "위치를 확인하지 못했어요. Google 지도에서 직접 확인해주세요."
+              : "위치를 확인하지 못했어요. 네이버 지도에서 직접 확인해주세요."
             : "현재 위치를 확인하거나 검색 결과에서 장소를 선택해주세요."}
         </div>
       )}
@@ -234,7 +220,11 @@ export function SelectedPlaceMap({
       )}
       {q && !searchMode && (
         <a
-          href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(position ? q : place!.name)}${!position && place ? `&query_place_id=${encodeURIComponent(place.placeId)}` : ""}`}
+          href={
+            position
+              ? `https://map.naver.com/p?c=${position.longitude},${position.latitude},17,0,0,0,dh`
+              : `https://map.naver.com/p/search/${encodeURIComponent(place!.name)}`
+          }
           target="_blank"
           rel="noopener noreferrer"
           style={{
@@ -246,7 +236,7 @@ export function SelectedPlaceMap({
             borderRadius: 12,
           }}
         >
-          Google 지도에서 보기 ↗
+          네이버 지도에서 보기 ↗
         </a>
       )}
     </div>

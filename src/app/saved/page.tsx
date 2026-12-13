@@ -8,7 +8,7 @@ export default async function SavedPage() {
       key={user.id}
       ownerId={user.id}
       mode={process.env.EXTERNAL_API_MODE === "live" ? "live" : "mock"}
-      mapKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? ""}
+      mapKey={process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID ?? ""}
     />
   );
 }

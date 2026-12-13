@@ -12,7 +12,7 @@ export default async function MapPreviewPage({
 }) {
   await requirePageUser();
   const params = await searchParams,
-    key = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+    key = process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID;
   const latitude = Number(params.lat),
     longitude = Number(params.lng);
   if (

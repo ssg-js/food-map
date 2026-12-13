@@ -1,30 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { GoogleMapProvider } from "../../src/shared/lib/map/google-map-provider";
+import {
+  NaverMapProvider,
+  markerIcon,
+} from "../../src/shared/lib/map/naver-map-provider";
 import type {
-  GoogleMap,
-  GoogleMapOptions,
-  GoogleMapsApi,
-  GoogleMarker,
-  GoogleLatLngLiteral,
-} from "../../src/shared/lib/map/google-maps-types";
+  NaverLatLng,
+  NaverMap,
+  NaverMapOptions,
+  NaverMapsApi,
+  NaverMarker,
+  NaverMarkerIcon,
+} from "../../src/shared/lib/map/naver-maps-types";
 
-test("async map initialization cannot revive a destroyed provider or replace its next mount", async () => {
-  let created = 0;
-  let listeners = 0;
-  class FakeMap implements GoogleMap {
-    center: GoogleLatLngLiteral;
+class LatLng implements NaverLatLng {
+  constructor(
+    private y: number,
+    private x: number,
+  ) {}
+  lat() {
+    return this.y;
+  }
+  lng() {
+    return this.x;
+  }
+}
+
+/** 네이버 지도 API 가짜 구현. 생성된 지도·마커와 등록된 리스너 수를 센다. */
+function fakeNaver(onPan: () => void = () => {}) {
+  const state = { maps: 0, listeners: 0, markers: [] as FakeMarker[] };
+  class FakeMap implements NaverMap {
+    center: NaverLatLng;
     zoom: number;
-    constructor(_container: HTMLElement, options: GoogleMapOptions) {
-      created++;
+    constructor(_container: HTMLElement, options: NaverMapOptions) {
+      state.maps++;
       this.center = options.center;
       this.zoom = options.zoom;
     }
-    setCenter(center: GoogleLatLngLiteral) {
+    setCenter(center: NaverLatLng) {
       this.center = center;
     }
     getCenter() {
-      return { lat: () => this.center.lat, lng: () => this.center.lng };
+      return this.center;
     }
     setZoom(zoom: number) {
       this.zoom = zoom;
@@ -35,46 +52,88 @@ test("async map initialization cannot revive a destroyed provider or replace its
     getBounds() {
       return null;
     }
-    panTo(center: GoogleLatLngLiteral) {
-      this.center = center;
+    panTo() {
+      onPan();
     }
   }
-  class FakeMarker implements GoogleMarker {
+  class FakeMarker implements NaverMarker {
+    icon: NaverMarkerIcon | null;
+    z: number;
+    constructor(options: { icon?: NaverMarkerIcon; zIndex?: number }) {
+      this.icon = options.icon ?? null;
+      this.z = options.zIndex ?? 0;
+      state.markers.push(this);
+    }
     setMap() {}
     setPosition() {}
     setTitle() {}
-    addListener() {
-      return { remove() {} };
+    setIcon(icon: NaverMarkerIcon) {
+      this.icon = icon;
+    }
+    setZIndex(z: number) {
+      this.z = z;
     }
   }
-  const maps: GoogleMapsApi = {
+  const api: NaverMapsApi = {
     Map: FakeMap,
     Marker: FakeMarker,
-    event: {
+    LatLng,
+    LatLngBounds: class {
+      constructor(
+        private sw: NaverLatLng,
+        private ne: NaverLatLng,
+      ) {}
+      getSW() {
+        return this.sw;
+      }
+      getNE() {
+        return this.ne;
+      }
+    },
+    Point: class {
+      constructor(
+        public x: number,
+        public y: number,
+      ) {}
+    },
+    Event: {
       addListener() {
-        listeners++;
-        return {
-          remove() {
-            listeners--;
-          },
-        };
+        state.listeners++;
+        return {};
+      },
+      removeListener() {
+        state.listeners--;
       },
     },
   };
+  return { api, state };
+}
+
+async function withWindow<T>(api: NaverMapsApi, fn: () => Promise<T>) {
   const original = Object.getOwnPropertyDescriptor(globalThis, "window");
   Object.defineProperty(globalThis, "window", {
     configurable: true,
-    value: { google: { maps } },
+    value: { naver: { maps: api } },
   });
   try {
-    const provider = new GoogleMapProvider();
+    return await fn();
+  } finally {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+}
+
+test("비동기 초기화는 destroy된 지도를 되살리거나 다음 초기화를 덮어쓰지 않는다", async () => {
+  const { api, state } = fakeNaver();
+  await withWindow(api, async () => {
+    const provider = new NaverMapProvider();
     const first = provider.initialize({} as HTMLElement, {
       center: { latitude: 37, longitude: 127 },
       zoom: 13,
     });
     provider.destroy();
     await first;
-    assert.equal(created, 0);
+    assert.equal(state.maps, 0);
     assert.equal(provider.isInitialized(), false);
     const stale = provider.initialize({} as HTMLElement, {
       center: { latitude: 37, longitude: 127 },
@@ -86,112 +145,67 @@ test("async map initialization cannot revive a destroyed provider or replace its
       zoom: 14,
     });
     await Promise.all([stale, active]);
-    assert.equal(created, 1);
+    assert.equal(state.maps, 1);
     assert.equal(provider.isInitialized(), true);
     assert.deepEqual(provider.getCenter(), { latitude: 38, longitude: 128 });
-    assert.equal(listeners, 5);
+    assert.equal(state.listeners, 5, "center·zoom·bounds·idle·click");
     provider.destroy();
-    assert.equal(listeners, 0);
-  } finally {
-    if (original) Object.defineProperty(globalThis, "window", original);
-    else Reflect.deleteProperty(globalThis, "window");
-  }
+    assert.equal(state.listeners, 0);
+  });
 });
 
-test("marker highlighting changes size and z-order without moving camera or recreating markers", async () => {
-  let cameraMoves = 0,
-    created = 0;
-  const markers: FakeHighlightMarker[] = [];
-  class FakeHighlightMap implements GoogleMap {
-    setCenter() {}
-    getCenter() {
-      return null;
-    }
-    setZoom() {}
-    getZoom() {
-      return 14;
-    }
-    getBounds() {
-      return null;
-    }
-    panTo() {
-      cameraMoves++;
-    }
-  }
-  class FakeHighlightMarker implements GoogleMarker {
-    icon: { scale: number } | null = null;
-    z = 0;
-    constructor() {
-      created++;
-      markers.push(this);
-    }
-    setMap() {}
-    setPosition() {}
-    setTitle() {}
-    setIcon(icon: { scale: number }) {
-      this.icon = icon;
-    }
-    setZIndex(z: number) {
-      this.z = z;
-    }
-    addListener() {
-      return { remove() {} };
-    }
-  }
-  const api: GoogleMapsApi = {
-    Map: FakeHighlightMap,
-    Marker: FakeHighlightMarker,
-    event: {
-      addListener() {
-        return { remove() {} };
-      },
-    },
-  };
-  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", {
-    configurable: true,
-    value: { google: { maps: api } },
-  });
-  const provider = new GoogleMapProvider();
-  try {
+test("마커 강조는 크기와 순서만 바꾸고 카메라를 움직이거나 마커를 다시 만들지 않는다", async () => {
+  let cameraMoves = 0;
+  const { api, state } = fakeNaver(() => cameraMoves++);
+  await withWindow(api, async () => {
+    const provider = new NaverMapProvider();
     await provider.initialize({} as HTMLElement, {
-      center: { latitude: 37, longitude: 127 },
+      center: { latitude: 37.5, longitude: 127 },
       zoom: 14,
     });
     provider.addMarker({
       id: "a",
-      coordinate: { latitude: 37, longitude: 127 },
+      coordinate: { latitude: 37.5, longitude: 127 },
     });
     provider.addMarker({
       id: "b",
-      coordinate: { latitude: 37.1, longitude: 127.1 },
+      coordinate: { latitude: 37.51, longitude: 127 },
     });
     provider.addMarker({
-      id: "gps",
+      id: "me",
       kind: "user-location",
-      coordinate: { latitude: 37, longitude: 127 },
-    });
-    provider.addMarker({
-      id: "halo",
-      kind: "user-location-halo",
-      coordinate: { latitude: 37, longitude: 127 },
+      coordinate: { latitude: 37.52, longitude: 127 },
     });
     provider.highlightMarker("a");
-    assert.equal(markers[0].icon?.scale, 10.8);
-    assert.equal(markers[1].icon?.scale, 9);
-    assert.ok(markers[0].z > markers[1].z);
-    provider.highlightMarker(null);
-    assert.equal(markers[0].icon?.scale, 9);
-    assert.equal(markers[2].icon?.scale, 7);
-    assert.ok(markers[2].z > markers[0].z);
-    provider.highlightMarker("gps");
-    assert.equal(markers[2].icon?.scale, 7);
-    assert.equal(markers[3].icon?.scale, 17);
-    assert.equal(created, 4);
+    const [a, b, me] = state.markers;
+    assert.match(a.icon!.content, /data-active="true"/);
+    assert.match(b.icon!.content, /data-active="false"/);
+    assert.ok(a.z > b.z);
+    assert.ok(me.z > a.z, "현재 위치는 항상 위에 그린다");
+    provider.highlightMarker("me");
+    assert.match(
+      me.icon!.content,
+      /data-active="false"/,
+      "현재 위치는 강조하지 않는다",
+    );
+    assert.equal(state.markers.length, 3);
     assert.equal(cameraMoves, 0);
-  } finally {
-    provider.destroy();
-    if (original) Object.defineProperty(globalThis, "window", original);
-    else Reflect.deleteProperty(globalThis, "window");
+  });
+});
+
+test("핀 아이콘은 중심이 좌표에 오도록 크기의 절반을 기준점으로 쓴다", () => {
+  const { api } = fakeNaver();
+  for (const [kind, active] of [
+    [undefined, false],
+    [undefined, true],
+    ["user-location", false],
+    ["user-location-halo", false],
+  ] as const) {
+    const icon = markerIcon(api, kind, active);
+    const size = Number(icon.content.match(/width:(\d+)px/)![1]);
+    assert.deepEqual(
+      { x: icon.anchor.x, y: icon.anchor.y },
+      { x: size / 2, y: size / 2 },
+    );
   }
 });
