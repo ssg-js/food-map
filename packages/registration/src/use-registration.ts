@@ -61,6 +61,16 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   const [searchNotice, setSearchNotice] = useState<RegistrationApiError | null>(
     null,
   );
+  /** 장소 카드에서 "같은 건물의 다른 맛집"을 펼쳤는지. 펼칠 때만 외부 API를 부른다. */
+  const [buildingOpen, setBuildingOpen] = useState(false);
+  const buildingId = selectedPlace?.buildingId;
+  const buildingStores = useQuery({
+    queryKey: personalQueryKeys.building(ownerId, buildingId ?? "none"),
+    queryFn: () => api.building(buildingId!),
+    enabled: buildingOpen && !!buildingId,
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
   const categories = useQuery({
     queryKey: personalQueryKeys.categories(ownerId),
     queryFn: api.categories,
@@ -121,6 +131,7 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   function choosePlace(place: Place) {
     const version = ++selectionVersion.current;
     setSelectedPlace(place);
+    setBuildingOpen(false);
     setSavedRestaurant(undefined);
     setEditing(false);
     setSelectedCategoryIds([]);
@@ -270,7 +281,7 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   function savePlace() {
     if (canSave && selectedPlace)
       save.mutate({
-        googlePlaceId: selectedPlace.placeId,
+        placeId: selectedPlace.placeId,
         categoryIds: selectedCategoryIds,
         expectedUpdatedAt: savedRestaurant?.updatedAt,
       });
@@ -301,6 +312,7 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     if (busy) return;
     selectionVersion.current++;
     setSelectedPlace(null);
+    setBuildingOpen(false);
     setSavedRestaurant(undefined);
     setEditing(false);
     setSelectedCategoryIds([]);
@@ -352,6 +364,10 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     submittedQuery,
     selectedPlace,
     savedRestaurant,
+    /** 같은 건물의 음식점(선택한 가게 포함). openBuilding을 부른 뒤에만 조회한다. */
+    buildingStores,
+    buildingOpen,
+    openBuilding: () => setBuildingOpen(true),
     editing,
     startEditing,
     cancelEditing,

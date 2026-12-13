@@ -63,8 +63,6 @@ try {
       AUTH_BASE_URL: "http://127.0.0.1:3300",
       AUTH_TRUSTED_ORIGINS: "http://127.0.0.1:3300",
       ADMIN_ACCESS_KEY: "product-test-only-access-key-0123456789",
-      GOOGLE_PLACES_ENABLED: "true",
-      GOOGLE_PLACES_API_KEY: "product-test-key",
       GOOGLE_SEARCH_LIMITS_DISABLED: "false",
       FOOD_MAP_PRODUCT_TEST: "true",
       schema,

@@ -13,7 +13,6 @@ const child = spawn(
     stdio: "inherit",
     env: {
       ...process.env,
-      GOOGLE_PLACES_ENABLED: "false",
       NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: "",
     },
   },

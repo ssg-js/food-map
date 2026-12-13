@@ -140,13 +140,10 @@ export function inspectDeployment(
   if (!["mock", "live"].includes(env.EXTERNAL_API_MODE ?? "mock"))
     fail("API_MODE", "EXTERNAL_API_MODE은 mock 또는 live로 명시하세요.");
   const live = env.EXTERNAL_API_MODE === "live";
-  if (
-    live &&
-    (env.GOOGLE_PLACES_ENABLED !== "true" || !env.GOOGLE_PLACES_API_KEY)
-  )
+  if (live && !env.PUBLIC_DATA_SERVICE_KEY?.trim())
     fail(
-      "PLACES_KEY",
-      "live 검색에는 서버용 Places 키와 활성화 설정이 필요합니다.",
+      "PUBLIC_DATA_KEY",
+      "live 가게 검색에는 공공데이터포털 서비스 키(PUBLIC_DATA_SERVICE_KEY)가 필요합니다.",
     );
   if (
     live &&
@@ -156,14 +153,6 @@ export function inspectDeployment(
     fail(
       "BROWSER_MAP_KEY",
       "실제 지도 활성화 시 브라우저용 Maps JavaScript 키가 필요합니다.",
-    );
-  if (
-    env.GOOGLE_PLACES_API_KEY &&
-    env.GOOGLE_PLACES_API_KEY === env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
-  )
-    fail(
-      "KEY_SEPARATION",
-      "서버 Places 키와 공개 브라우저 지도 키를 분리하세요.",
     );
   // 외부 API 사용량 한도. src/shared/lib/google-places/usage-policy.ts의 readUsageLimits와
   // 같은 규칙이다. 이 파일은 Node가 직접 불러오므로 import 없이 둔다(tests/unit/usage-policy.test.ts가 일치를 확인).
@@ -198,8 +187,8 @@ export function inspectDeployment(
     fail("TEST_PRELOAD", "운영 환경에서 제품 테스트 전용 설정을 제거하세요.");
   if (live) {
     warn(
-      "GOOGLE_QUOTAS",
-      "Cloud Console에서 API별 키 제한과 SKU quota를 직접 확인하세요. 내부 Places 카운터는 지도 로드 비용을 제한하지 않습니다.",
+      "PUBLIC_DATA_QUOTA",
+      "공공데이터포털의 일일 트래픽 한도(개발계정)를 확인하고 API_DAILY_LIMIT을 그보다 작게 두세요.",
     );
     warn(
       "LIVE_BUDGET",

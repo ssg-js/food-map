@@ -1,6 +1,6 @@
 import { prisma } from "@/shared/lib/prisma";
 import { isAdmin, privateHeaders } from "@/shared/lib/admin-access";
-import { externalMode } from "@/shared/lib/google-places/provider";
+import { externalMode } from "@/shared/lib/public-data/provider";
 import {
   readUsageLimits,
   usageStatus,
@@ -38,8 +38,7 @@ export async function GET() {
       dailyLimit = limits?.global.day ?? 0;
     const enabled =
       mode === "mock" ||
-      (process.env.GOOGLE_PLACES_ENABLED === "true" &&
-        !!process.env.GOOGLE_PLACES_API_KEY);
+      !!process.env.PUBLIC_DATA_SERVICE_KEY?.trim();
     const projectId = process.env.GOOGLE_CLOUD_PROJECT;
     return Response.json(
       {

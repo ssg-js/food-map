@@ -2,6 +2,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import {
   MIN_SEARCH_LENGTH,
+  PLACE_DATA_CREDIT,
   type RegistrationController,
 } from "@food-map/registration";
 import { Icon } from "@/shared/ui/icon";
@@ -258,10 +259,7 @@ export function PlaceRegistrationPanel({
                           </ul>
                         )}
                         <p className="provider-credit">
-                          장소 검색 제공{" "}
-                          <span className="google-maps-credit" translate="no">
-                            Google Maps
-                          </span>
+                          가게 정보 제공 {PLACE_DATA_CREDIT}
                         </p>
                       </>
                     )}

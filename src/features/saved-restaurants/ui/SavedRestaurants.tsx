@@ -1,13 +1,9 @@
 "use client";
 import { useState } from "react";
-import {
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createCatalogApi,
+  PLACE_DATA_CREDIT,
   personalQueryKeys,
   type Restaurant,
   type Category,
@@ -20,39 +16,25 @@ import { SelectedPlaceMap } from "@/shared/ui/map";
 const api = createCatalogApi();
 function PlaceCard({
   item,
-  ownerId,
   onSelect,
   onEdit,
   onDelete,
 }: {
   item: Restaurant;
-  ownerId: string;
   onSelect: (p: Place) => void;
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const place = useQuery({
-    queryKey: personalQueryKeys.place(ownerId, item.googlePlaceId),
-    queryFn: ({ signal }) => api.details(item.googlePlaceId, signal),
-    retry: false,
-    staleTime: Infinity,
-    gcTime: 0,
-  });
+  // 가게 정보는 저장할 때 남긴 값이다. 공공데이터 전환 전 Google 행은 정보가 없다.
+  const place = item.place;
   return (
-    <article className="saved-card" id={`place-${item.googlePlaceId}`}>
-      <h2>
-        {place.data?.name ??
-          (place.isPending ? "장소를 불러오고 있어요" : "장소 정보 확인 필요")}
-      </h2>
-      <p>{place.data?.address}</p>
-      {place.isError && (
-        <div role="alert">
-          <p>{place.error.message}</p>
-          <button className="text-button" onClick={() => void place.refetch()}>
-            장소 정보 다시 조회
-          </button>
-        </div>
-      )}
+    <article className="saved-card" id={`place-${item.placeId ?? item.id}`}>
+      <h2>{place?.name ?? "이전 Google 장소"}</h2>
+      <p>
+        {place
+          ? [place.address, place.category].filter(Boolean).join(" · ")
+          : "공공데이터 가게로 다시 저장하면 지도에서 볼 수 있어요."}
+      </p>
       <div className="category-chips">
         {item.categories.map((c) => (
           <span className="catalog-tag" key={c.id}>
@@ -66,8 +48,8 @@ function PlaceCard({
       <div className="catalog-actions">
         <button
           className="button button-primary"
-          disabled={!place.data}
-          onClick={() => place.data && onSelect(place.data)}
+          disabled={!place?.location}
+          onClick={() => place && onSelect(place)}
         >
           지도에서 보기
         </button>
@@ -78,21 +60,9 @@ function PlaceCard({
           삭제
         </button>
       </div>
-      <p className="provider-credit google-maps-credit" translate="no">
-        Google Maps
-      </p>
-      {place.data?.attributions?.map((a) => (
-        <a
-          key={a.providerUri ?? a.provider}
-          href={
-            a.providerUri?.startsWith("https://") ? a.providerUri : undefined
-          }
-          target="_blank"
-          rel="noreferrer"
-        >
-          {a.provider}
-        </a>
-      ))}
+      {place && (
+        <p className="provider-credit">가게 정보 제공 {PLACE_DATA_CREDIT}</p>
+      )}
     </article>
   );
 }
@@ -133,17 +103,9 @@ export function SavedRestaurants({
     queryFn: () => api.list({ food, purpose, dish, q: submittedQ, page }),
     retry: false,
   });
-  const places = useQueries({
-    queries: (list.data?.items || []).map((item) => ({
-      queryKey: personalQueryKeys.place(ownerId, item.googlePlaceId),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        api.details(item.googlePlaceId, signal),
-      retry: false,
-      staleTime: Infinity,
-      gcTime: 0,
-    })),
-  });
-  const mapPlaces = places.flatMap((q) => (q.data ? [q.data] : []));
+  const mapPlaces = (list.data?.items || []).flatMap((item) =>
+    item.place?.location ? [item.place] : [],
+  );
   const mutation = useMutation({
     mutationFn: async (input: { item: Restaurant; remove: boolean }) =>
       input.remove
@@ -305,7 +267,6 @@ export function SavedRestaurants({
           )}
           {list.data?.items.map((item) => (
             <PlaceCard
-              ownerId={ownerId}
               key={item.id + item.updatedAt}
               item={item}
               onSelect={select}
@@ -424,8 +385,8 @@ export function SavedRestaurants({
           }}
         >
           <p>
-            내 목록에서 맛집과 카테고리 연결이 삭제돼요. Google의 장소와
-            카테고리 자체는 삭제하지 않아요.
+            내 목록에서 맛집과 카테고리 연결이 삭제돼요. 공공데이터의 가게
+            정보와 카테고리 자체는 삭제하지 않아요.
           </p>
           {mutation.isError && <p role="alert">{mutation.error.message}</p>}
           <div className="catalog-actions">

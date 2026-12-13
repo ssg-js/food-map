@@ -1,8 +1,10 @@
 "use client";
-import type {
-  Category,
-  CategoryKind,
-  RegistrationController,
+import {
+  PLACE_DATA_CREDIT,
+  type Category,
+  type CategoryKind,
+  type Place,
+  type RegistrationController,
 } from "@food-map/registration";
 import { Icon } from "@/shared/ui/icon";
 import { CategoryGroups } from "./CategoryGroups";
@@ -97,26 +99,18 @@ export function PlaceDetailCard({ flow }: { flow: RegistrationController }) {
         </p>
         <h2 id="place-detail-title">{place.name}</h2>
         <p className="place-detail-address">{place.address}</p>
-        <p className="provider-credit">
-          장소 정보 제공{" "}
-          <span className="google-maps-credit" translate="no">
-            Google Maps
-          </span>
-          {place.attributions?.map((a) =>
-            a.providerUri?.startsWith("https://") ? (
-              <a
-                key={a.providerUri}
-                href={a.providerUri}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {a.provider ?? a.providerUri}
-              </a>
-            ) : a.provider ? (
-              <span key={a.provider}>{a.provider}</span>
-            ) : null,
-          )}
-        </p>
+        {(place.category || place.floor || place.buildingName) && (
+          <p className="place-detail-meta">
+            {[
+              place.category,
+              place.buildingName,
+              place.floor ? `${place.floor}층` : undefined,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        )}
+        <p className="provider-credit">가게 정보 제공 {PLACE_DATA_CREDIT}</p>
       </header>
 
       {justSaved && (
@@ -242,6 +236,72 @@ export function PlaceDetailCard({ flow }: { flow: RegistrationController }) {
           </div>
         </section>
       )}
+      {place.buildingId && <BuildingStores flow={flow} current={place} />}
     </article>
+  );
+}
+
+/** 같은 건물의 다른 맛집. 버튼을 누를 때만 조회한다(공공데이터 건물 단위 조회). */
+function BuildingStores({
+  flow,
+  current,
+}: {
+  flow: RegistrationController;
+  current: Place;
+}) {
+  const { buildingStores } = flow;
+  const others =
+    buildingStores.data?.filter((p) => p.placeId !== current.placeId) ?? [];
+  return (
+    <section
+      className="place-detail-building"
+      aria-label="같은 건물의 다른 맛집"
+    >
+      {!flow.buildingOpen ? (
+        <button
+          type="button"
+          className="text-button"
+          onClick={flow.openBuilding}
+          disabled={flow.busy}
+        >
+          같은 건물의 다른 맛집 보기
+        </button>
+      ) : buildingStores.isPending ? (
+        <p className="field-help" role="status">
+          같은 건물의 가게를 찾고 있어요.
+        </p>
+      ) : buildingStores.isError ? (
+        <Feedback
+          message={buildingStores.error.message}
+          onRetry={() => {
+            void buildingStores.refetch();
+          }}
+        />
+      ) : others.length === 0 ? (
+        <p className="field-help" role="status">
+          같은 건물에 다른 맛집이 없어요.
+        </p>
+      ) : (
+        <>
+          <h3>같은 건물의 다른 맛집 {others.length}곳</h3>
+          <ul className="place-detail-building-list">
+            {others.map((p) => (
+              <li key={p.placeId}>
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => flow.selectPlace(p)}
+                  disabled={flow.busy}
+                >
+                  {p.name}
+                  {p.category ? ` · ${p.category}` : ""}
+                  {p.floor ? ` · ${p.floor}층` : ""}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

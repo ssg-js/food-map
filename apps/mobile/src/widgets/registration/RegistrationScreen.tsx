@@ -24,6 +24,8 @@ import {
 import {
   MAX_CATEGORY_LENGTH,
   MIN_SEARCH_LENGTH,
+  naverMapSearchUrl,
+  PLACE_DATA_CREDIT,
   useRegistration,
   type Place,
   type RegistrationController,
@@ -72,26 +74,11 @@ function Candidate({
         <View style={s.candidateCopy}>
           <Text style={s.candidateName}>{place.name}</Text>
           <Text style={s.candidateAddress}>{place.address}</Text>
+          {place.category && (
+            <Text style={s.candidateAddress}>{place.category}</Text>
+          )}
         </View>
       </Pressable>
-      {place.attributions?.map((a, index) => (
-        <Text
-          key={`${a.providerUri ?? a.provider}-${index}`}
-          style={s.help}
-          accessibilityRole={
-            a.providerUri?.startsWith("https://") ? "link" : "text"
-          }
-          onPress={
-            a.providerUri?.startsWith("https://")
-              ? () => {
-                  void Linking.openURL(a.providerUri!);
-                }
-              : undefined
-          }
-        >
-          {a.provider || "장소 정보 제공"}
-        </Text>
-      ))}
     </>
   );
 }
@@ -240,14 +227,14 @@ export function RegistrationScreen() {
             <View style={{ padding: 16, backgroundColor: "#e8f3ff" }}>
               <Text style={s.sectionTitle}>{flow.selectedPlace.name}</Text>
               <Text style={s.help}>{flow.selectedPlace.address}</Text>
+              {flow.selectedPlace.category && (
+                <Text style={s.help}>{flow.selectedPlace.category}</Text>
+              )}
               <ActionButton
-                label="Google 지도에서 위치 보기"
+                label="네이버 지도에서 보기"
                 onPress={() => {
                   const p = flow.selectedPlace;
-                  if (p)
-                    void Linking.openURL(
-                      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&query_place_id=${encodeURIComponent(p.placeId)}`,
-                    );
+                  if (p) void Linking.openURL(naverMapSearchUrl(p));
                 }}
               />
             </View>
@@ -411,7 +398,7 @@ export function RegistrationScreen() {
                       { fontSize: 14, fontWeight: "400", color: "#4e5968" },
                     ]}
                   >
-                    장소 검색 제공 Google Maps
+                    가게 정보 제공 {PLACE_DATA_CREDIT}
                   </Text>
                 </View>
               )}
