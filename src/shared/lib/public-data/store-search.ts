@@ -66,7 +66,11 @@ export interface StoreKeyFields {
   buildingName?: string | null;
 }
 
-/** 상호명 일치 비교용 키(상호 + 지점명)와 검색 대상 키(상호·업종·동네·주소·건물명) */
+/**
+ * 상호명 일치 비교용 키(상호 + 지점명)와 검색 대상 키(상호·업종·동네·주소·건물명).
+ * 지번 주소는 도로명 주소가 없을 때만 넣는다. 시도·시군구는 도로명 주소에, 법정동은 legalDongName에 이미 있어
+ * 지번 주소를 함께 넣으면 검색 키가 30%쯤 커지기만 한다(2026-12 서울 CSV 측정: 평균 145바이트 중 약 40바이트).
+ */
 export function storeSearchKeys(store: StoreKeyFields): {
   nameKey: string;
   searchKey: string;
@@ -82,8 +86,7 @@ export function storeSearchKeys(store: StoreKeyFields): {
       store.category,
       store.dongName,
       store.legalDongName,
-      store.roadAddress,
-      store.lotAddress,
+      store.roadAddress || store.lotAddress,
       store.buildingName,
     ]),
   };
