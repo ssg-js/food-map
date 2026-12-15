@@ -60,3 +60,6 @@ test-results/
 **/credentials.json
 *.dump
 *.sql.gz
+
+# 공공데이터 CSV 원본(적재용, 저장소에 올리지 않음)
+/data/stores/

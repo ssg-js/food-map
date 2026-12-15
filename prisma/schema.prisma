@@ -167,3 +167,53 @@ model RecoveryKey {
   keyHash   String   @unique
   createdAt DateTime @default(now())
 }
+
+/// 공공데이터 상가(상권)정보 중 음식점(I2). CSV 적재(scripts/import-stores.ts)로 채우고 검색에 쓴다.
+/// 모든 사용자가 함께 쓰는 공개 데이터이며 개인 데이터가 아니다. docs/features/store-index.md
+model Store {
+  /// 상가업소번호
+  id                 String   @id
+  name               String
+  branchName         String?
+  categoryMiddleCode String?
+  categoryMiddle     String?
+  categoryCode       String?
+  category           String?
+  sidoCode           String
+  sigunguCode        String?
+  dongCode           String?
+  dongName           String?
+  /// 도로명 주소(없으면 지번 주소)
+  address            String
+  buildingId         String?
+  buildingName       String?
+  floor              String?
+  latitude           Float
+  longitude          Float
+  /// 상호 + 지점명. 소문자·공백 제거. 상호명 일치 정렬에 쓴다.
+  nameKey            String
+  /// 상호·지점·업종·동네·주소·건물명. 소문자·공백 제거. 검색어 포함 여부에 쓴다.
+  searchKey          String
+  /// 마지막 적재에 없던 가게는 false(폐업·이전 추정). 행은 지우지 않는다.
+  active             Boolean  @default(true)
+  /// CSV 기준월 YYYYMM
+  sourceMonth        String
+  importedAt         DateTime
+
+  @@index([active, latitude, longitude])
+  @@index([buildingId])
+  @@index([sidoCode, importedAt])
+}
+
+/// 적재된 시도와 그 좌표 범위. 지도 범위가 이 안이면 DB에서 검색한다.
+model StoreCoverage {
+  sidoCode    String   @id
+  sidoName    String
+  south       Float
+  west        Float
+  north       Float
+  east        Float
+  storeCount  Int
+  sourceMonth String
+  importedAt  DateTime
+}
