@@ -46,6 +46,6 @@
 
 # Retrospective
 
-- 검색어가 상호에 없고 업종·주소에만 있으면 넓게 걸린다. 검색 품질은 실제 데이터로 확인하며 조정한다.
+- 상호명 검색 품질과 호출량 문제는 CSV 적재 가게 인덱스로 개선한다(`docs/features/store-index.md`). 적재되지 않은 지역은 이 문서의 API 경로를 그대로 쓴다.
 - 사용량 일·월 기준은 Google 정리 작업에서 한국 시간으로 바꿨다(`docs/features/api-usage-limits.md`).
 - 저장한 가게 정보는 저장 시점 기준이다. 폐업·이전 반영(`storeListByDate`)은 아직 없다.
