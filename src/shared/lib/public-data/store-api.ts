@@ -1,3 +1,4 @@
+import { storeSearchKeys } from "./store-search";
 import type { Place } from "@food-map/registration";
 
 /**
@@ -215,23 +216,19 @@ export function toPlace(store: PublicStore): Place | null {
   return place;
 }
 
-/** 검색어와 비교할 가게 문자열. 업종 이름과 동네 이름까지 넣어 "성수 돈카츠"처럼 찾을 수 있게 한다. */
-export function storeHaystack(store: PublicStore): string {
-  return [
-    "맛집 음식점 식당",
-    store.bizesNm,
-    store.brchNm,
-    store.indsMclsNm,
-    store.indsSclsNm,
-    store.adongNm,
-    store.ldongNm,
-    store.rdnmAdr,
-    store.lnoAdr,
-    store.bldNm,
-  ]
-    .filter((v): v is string => typeof v === "string")
-    .join(" ")
-    .toLowerCase();
+/** 공공데이터 API 응답 가게의 검색 키. CSV 적재 행과 같은 규칙(store-search.ts)을 쓴다. */
+export function publicStoreKeys(store: PublicStore) {
+  return storeSearchKeys({
+    name: store.bizesNm,
+    branchName: store.brchNm,
+    categoryMiddle: store.indsMclsNm,
+    category: store.indsSclsNm,
+    dongName: store.adongNm,
+    legalDongName: store.ldongNm,
+    roadAddress: store.rdnmAdr,
+    lotAddress: store.lnoAdr,
+    buildingName: store.bldNm,
+  });
 }
 
 /** 상가업소번호와 건물관리번호 형식. 경로에 들어가므로 영문·숫자만 받는다. */

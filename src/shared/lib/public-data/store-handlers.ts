@@ -4,6 +4,13 @@ import {
   type MapViewport,
   type Place,
 } from "@food-map/registration";
+import type { StoreIndex } from "./store-index";
+import {
+  matchesAllTerms,
+  matchRank,
+  parseSearchQuery,
+  viewportCenter,
+} from "./store-search";
 import { SearchBlockedError } from "../api-usage/blocked-error";
 import {
   BUILDING_ID_PATTERN,
@@ -12,7 +19,7 @@ import {
   STORE_ID_PATTERN,
   STORE_PAGE_SIZE,
   fetchStores,
-  storeHaystack,
+  publicStoreKeys,
   toPlace,
   type PublicStore,
 } from "./store-api";
@@ -35,6 +42,19 @@ export interface StoreDependencies {
   fetcher: typeof fetch;
   /** 예약 후 외부 호출이 실패했을 때 모니터링용으로 기록한다. */
   onFailure?: () => Promise<void>;
+  /** 적재된 공공데이터 가게. 적재된 지역은 외부 호출 없이 여기서 찾는다. */
+  index?: StoreIndex;
+}
+
+function logIndexFailure(operation: string, error: unknown) {
+  // 검색어·위치는 남기지 않는다.
+  console.error(
+    JSON.stringify({
+      event: "store_index_failed",
+      operation,
+      message: error instanceof Error ? error.message : "unknown",
+    }),
+  );
 }
 
 function reply(
@@ -99,10 +119,6 @@ function readViewport(raw: string | null): MapViewport | null {
   }
 }
 
-const center = (v: MapViewport) => ({
-  latitude: (v.south + v.north) / 2,
-  longitude: (v.west + v.east) / 2,
-});
 const squaredDistance = (
   p: Place,
   c: { latitude: number; longitude: number },
@@ -111,8 +127,10 @@ const squaredDistance = (
   (p.location!.longitude - c.longitude) ** 2;
 
 /**
- * 지도 범위 검색. 공공데이터에는 상호명 검색이 없으므로 지도 사각형 안의 음식점을 받아
- * 검색어를 모두 포함하는 가게만 지도 중심에서 가까운 순서로 돌려준다.
+ * 지도 범위 검색.
+ * - 적재된 지역(StoreCoverage): DB에서 찾는다. 외부 호출과 사용량 예약이 없다.
+ * - 그 밖의 지역: 공공데이터에는 상호명 검색이 없으므로 지도 사각형 안의 음식점을 받아 서버에서 거른다.
+ * 두 경로 모두 검색어의 모든 단어를 포함하는 가게를 상호명 일치 → 지도 중심과 가까운 순서로 돌려준다(store-search.ts).
  */
 export async function handlePlaceSearch(
   request: Request,
@@ -128,8 +146,25 @@ export async function handlePlaceSearch(
       { message: "지도의 검색 범위를 확인해주세요.", code: "INVALID_VIEWPORT" },
       400,
     );
+  const query = parseSearchQuery(q);
+  if (deps.index) {
+    try {
+      if (await deps.index.covers(viewport))
+        return reply(
+          await deps.index.search(query, viewport, SEARCH_RESULT_LIMIT),
+        );
+    } catch (error) {
+      logIndexFailure("search", error);
+      return reply(
+        {
+          message:
+            "가게 검색을 잠시 사용할 수 없어요. 잠시 후 다시 시도해주세요.",
+        },
+        503,
+      );
+    }
+  }
   if (!deps.enabled || !deps.serviceKey) return disabled();
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   try {
     const stores: PublicStore[] = [];
     for (let page = 1; page <= MAX_SEARCH_PAGES; page++) {
@@ -161,20 +196,23 @@ export async function handlePlaceSearch(
       stores.push(...items);
       if (items.length < STORE_PAGE_SIZE || stores.length >= totalCount) break;
     }
-    const middle = center(viewport);
+    const middle = viewportCenter(viewport);
     const places = stores
-      .filter((store) => {
-        const haystack = storeHaystack(store);
-        return terms.every((term) => haystack.includes(term));
-      })
       .flatMap((store) => {
+        const keys = publicStoreKeys(store);
+        if (!matchesAllTerms(keys.searchKey, query.terms)) return [];
         const place = toPlace(store);
         return place?.location && inViewport(place.location, viewport)
-          ? [place]
+          ? [{ place, rank: matchRank(keys.nameKey, query.key) }]
           : [];
       })
-      .sort((a, b) => squaredDistance(a, middle) - squaredDistance(b, middle))
-      .slice(0, SEARCH_RESULT_LIMIT);
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          squaredDistance(a.place, middle) - squaredDistance(b.place, middle),
+      )
+      .slice(0, SEARCH_RESULT_LIMIT)
+      .map(({ place }) => place);
     return reply(places);
   } catch (error) {
     return failure(error, deps);
@@ -219,6 +257,18 @@ export async function handleBuildingStores(
 ) {
   if (!BUILDING_ID_PATTERN.test(buildingId))
     return reply({ message: "건물 번호를 확인해주세요." }, 400);
+  if (deps.index) {
+    try {
+      const local = await deps.index.inBuilding(
+        buildingId,
+        BUILDING_RESULT_LIMIT,
+      );
+      if (local.length) return reply(local);
+    } catch (error) {
+      // 같은 건물 보기는 부가 기능이라 DB 오류면 공공데이터 API로 이어간다.
+      logIndexFailure("building", error);
+    }
+  }
   if (!deps.enabled || !deps.serviceKey) return disabled();
   try {
     await deps.reserve();

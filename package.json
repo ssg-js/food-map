@@ -30,6 +30,7 @@
     "test:product": "node scripts/product-test-run.mjs",
     "test:integration": "node scripts/integration-test-run.mjs",
     "db:migrate:local": "node scripts/migrate-local.mjs",
+    "stores:import": "node --import tsx scripts/import-stores.ts",
     "check:deployment": "node scripts/check-deployment.mjs",
     "check:deployment:production": "node scripts/check-deployment.mjs --production",
     "build:production": "npm run check:deployment:production && npm run db:generate && npm run build",

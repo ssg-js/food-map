@@ -46,4 +46,17 @@ if (migrated === 0)
     { USAGE_TEST_DATABASE_URL: pooled(usage) },
   );
 
+// 가게 인덱스(공공데이터 적재) 검색 SQL. 최신 마이그레이션을 적용한 새 스키마에서 실행한다.
+const stores = schemaUrl("store_test");
+const storesMigrated = run(
+  ["node_modules/prisma/build/index.js", "migrate", "deploy"],
+  { DATABASE_URL: stores.toString() },
+);
+failed ||= storesMigrated;
+if (storesMigrated === 0)
+  failed ||= run(
+    ["--import", "tsx", "--test", "tests/integration/store-index.test.ts"],
+    { STORE_TEST_DATABASE_URL: pooled(stores) },
+  );
+
 process.exitCode = failed;
