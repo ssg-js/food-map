@@ -123,3 +123,21 @@ export function prismaStoreIndex(db: PrismaClient = prisma): StoreIndex {
     },
   };
 }
+
+/** 관리자 화면용 적재 현황: 시도별 가게 수·기준월·적재 시각과 비활성(최신 적재에 없던) 가게 수 */
+export async function storeIndexStatus(db: PrismaClient = prisma) {
+  const [coverage, inactive] = await Promise.all([
+    db.storeCoverage.findMany({
+      select: {
+        sidoCode: true,
+        sidoName: true,
+        storeCount: true,
+        sourceMonth: true,
+        importedAt: true,
+      },
+      orderBy: { sidoCode: "asc" },
+    }),
+    db.store.count({ where: { active: false } }),
+  ]);
+  return { coverage, inactive };
+}
