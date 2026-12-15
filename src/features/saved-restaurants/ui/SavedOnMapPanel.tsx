@@ -1,6 +1,7 @@
 "use client";
 import {
   PLACE_DATA_CREDIT,
+  STORE_MISSING_NOTICE,
   type Category,
   type Place,
 } from "@food-map/registration";
@@ -141,6 +142,11 @@ export function SavedOnMapPanel({
                       <span className="candidate-address">
                         {place?.address}
                       </span>
+                      {restaurant.storeMissing && (
+                        <span className="store-missing">
+                          {STORE_MISSING_NOTICE}
+                        </span>
+                      )}
                       <span className="saved-row-tags">
                         {restaurant.categories.map((c) => (
                           <span className="catalog-tag" key={c.id}>

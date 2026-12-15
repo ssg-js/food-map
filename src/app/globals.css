@@ -1499,6 +1499,13 @@ button:disabled[aria-pressed="true"] {
 .danger-text {
   color: #c02828;
 }
+/* 저장한 가게가 최신 공공데이터에 없을 때 */
+.store-missing {
+  display: block;
+  color: #b45309;
+  font-size: 13px;
+  line-height: 1.5;
+}
 .catalog-map {
   position: sticky;
   top: 24px;
