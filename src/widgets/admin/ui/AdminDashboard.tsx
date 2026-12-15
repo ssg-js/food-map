@@ -43,7 +43,8 @@ export function AdminDashboard() {
     setError("");
     try {
       const r = await fetch("/api/admin/usage", { cache: "no-store" });
-      if (r.status === 401) {
+      // 세션이 끝났거나 운영자 권한이 없어졌으면 서버가 404 화면으로 바꾼다.
+      if (r.status === 401 || r.status === 404) {
         router.refresh();
         return;
       }
