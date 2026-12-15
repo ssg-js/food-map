@@ -46,6 +46,8 @@
 | `src/shared/lib/public-data/store-handlers.ts` | 검색·같은 건물에서 DB 경로와 API 경로 분기 |
 | `src/shared/lib/public-data/store-api.ts` | API 응답 가게의 검색 키(`publicStoreKeys`) |
 | `src/shared/lib/public-data/deps.ts` | 요청에 `index` 주입 |
+| `src/shared/lib/catalog.ts` (`missingStoreIds`) | 저장한 가게 중 비활성 가게 표시(`storeMissing`) |
+| `src/app/api/admin/usage/route.ts`, `src/widgets/admin/ui/AdminDashboard.tsx` | 관리자 화면의 적재 현황(`storeIndexStatus`) |
 | `scripts/import-stores.ts` (`npm run stores:import`) | CSV 적재 |
 | `src/app/api/places/search/route.ts`, `src/app/api/places/building/[buildingId]/route.ts` | 변경 없음(핸들러가 분기) |
 
@@ -53,7 +55,7 @@
 
 1. data.go.kr 15083033에서 CSV를 받아 압축을 풀고 `data/stores/`에 둔다.
 2. `npm run db:generate && npm run db:migrate:local`
-3. `npm run stores:import -- data/stores/<서울>.csv data/stores/<인천>.csv data/stores/<경기>.csv`
+3. `npm run stores:import -- data/stores/*.csv` (전국 16개 파일. 일부 시도만 넣으려면 서로 둘러싼 지역을 함께 지정한다)
 
 - 기준월은 파일 이름의 `YYYYMM`에서 읽는다. 없으면 `--month 202609`로 준다.
 - 상가업소번호 기준 upsert라 다시 실행해도 된다. 같은 시도가 여러 파일이면 한 번에 지정한다.
@@ -66,7 +68,26 @@
 - 테스트
   - `tests/unit/store-index.test.ts`: 검색 규칙, 적재 범위, CSV 파서·인코딩·헤더·행 변환, 핸들러 분기
   - `tests/integration/store-index.test.ts`: 실제 PostgreSQL에서 검색 SQL의 범위·단어·정렬·비활성·LIKE 특수문자, 같은 건물, 적재 범위
-- 측정 예정: 적재 건수·테이블과 인덱스 용량·적재 시간·검색 응답 시간(평균, P95). 실제 CSV로 측정해 여기에 기록한다.
+- 저장한 맛집의 가게가 최신 적재에서 비활성이 되면 목록에 "최신 공공데이터에 없는 가게예요. 폐업했거나 옮겼을 수 있어요."를 보여준다(웹 내 맛집·지도 패널, 앱 목록). 저장한 정보와 카테고리는 그대로 둔다.
+- 관리자 사용량 화면(`/admin/api-usage`)에 적재된 시도·가게 수·기준월·적재 시각과 비활성 가게 수를 보여준다.
+
+## 측정 (2026-12-16, 2026년 9월 기준 CSV 16개 파일, DB 없이 파서만 실행)
+
+| 항목 | 값 |
+|---|---|
+| 전체 행 | 2,753,778 |
+| 음식점(I2) | 815,570 |
+| 잘못된 행(번호·이름·시도·좌표) | 0 |
+| 파일 크기 합계 | 약 1.5GB (UTF-8, BOM 없음) |
+| 파싱·변환 시간(전국) | 약 40초 |
+| 가게 1곳 문자열 합계(서울 평균) | 310바이트(검색 키 106바이트) |
+
+시도별 음식점 수: 경기 179,020 · 서울 137,173 · 경남 61,266 · 전남광주 55,943 · 부산 51,676 · 경북 50,913 · 인천 39,863 · 충남 39,365 · 강원 36,893 · 대구 36,775 · 충북 30,345 · 전북 30,087 · 대전 23,052 · 제주 19,368 · 울산 18,972 · 세종 4,859
+
+- 검색 키에서 도로명 주소가 있을 때 지번 주소를 빼서 평균 145바이트 → 106바이트로 줄였다(가게 1곳 349 → 310바이트, 약 11%). 서울 CSV는 모든 가게에 도로명 주소가 있었다.
+- 예상 DB 용량(추정): 전국 테이블 약 300~350MB + 인덱스 약 150MB. 실제 값은 로컬 적재 후 `pg_total_relation_size`로 측정해 갱신한다.
+- 수도권(서울·인천·경기)만 적재하면 약 36만 곳(전국의 44%)이다. 다만 경기도 적재 범위 사각형이 춘천(127.73)까지 덮는 등 이웃 시도를 포함하므로, **파일이 모두 있으면 전국을 한 번에 적재하는 것을 기본으로 한다.**
+- 측정 예정: 실제 DB 용량, 적재 시간, 검색 응답 시간(평균, P95).
 
 # Retrospective
 
