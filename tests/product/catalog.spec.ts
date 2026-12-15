@@ -90,7 +90,7 @@ test("native bearer login and role enforcement", async ({ playwright }) => {
     extraHTTPHeaders: { Authorization: `Bearer ${token}` },
   });
   expect((await native.get("/api/categories")).status()).toBe(200);
-  expect((await native.get("/api/admin/usage")).status()).toBe(401);
+  expect((await native.get("/api/admin/usage")).status()).toBe(404);
   expect((await native.post("/api/auth/logout")).status()).toBe(200);
   expect((await native.get("/api/categories")).status()).toBe(401);
   await native.dispose();

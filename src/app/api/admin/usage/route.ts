@@ -1,5 +1,9 @@
 import { prisma } from "@/shared/lib/prisma";
-import { isAdmin, privateHeaders } from "@/shared/lib/admin-access";
+import {
+  adminNotFound,
+  isAdmin,
+  privateHeaders,
+} from "@/shared/lib/admin-access";
 import { externalMode } from "@/shared/lib/public-data/provider";
 import { storeIndexStatus } from "@/shared/lib/public-data/store-index";
 import {
@@ -11,11 +15,7 @@ const TOTAL = "ALL";
 const FAILED_SUFFIX = "_FAILED";
 
 export async function GET() {
-  if (!(await isAdmin()))
-    return Response.json(
-      { message: "관리자 로그인이 필요해요." },
-      { status: 401, headers: privateHeaders },
-    );
+  if (!(await isAdmin())) return adminNotFound();
   try {
     const [clock] = await prisma.$queryRaw<
       { month: string; day: string }[]

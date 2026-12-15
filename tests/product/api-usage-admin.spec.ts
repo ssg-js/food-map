@@ -77,9 +77,17 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
     ).toBeVisible();
     await expect(page.getByText(/계정별 한도: 하루 80회/)).toBeVisible();
 
-    // 일반 사용자는 관리자 사용량을 볼 수 없다.
+    // 일반 사용자와 로그인하지 않은 사용자에게는 어드민이 없는 것처럼 404로 답한다.
     await login(page.request, "testb");
-    expect((await page.request.get("/api/admin/usage")).status()).toBe(401);
+    expect((await page.request.get("/api/admin/usage")).status()).toBe(404);
+    expect((await page.goto("/admin/api-usage"))?.status()).toBe(404);
+    expect((await page.goto("/admin"))?.status()).toBe(404);
+    await page.request.post("/api/auth/logout", {
+      headers: { Origin: origin },
+    });
+    expect((await page.request.get("/api/admin/usage")).status()).toBe(404);
+    expect((await page.goto("/admin/api-usage"))?.status()).toBe(404);
+    await expect(page).toHaveURL(/\/admin\/api-usage$/);
   } finally {
     // 다른 제품 테스트가 쓰는 사용량을 원래대로 돌려 놓는다.
     await db.apiUsage.deleteMany({

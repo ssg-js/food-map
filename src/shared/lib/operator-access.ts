@@ -1,7 +1,6 @@
-import { access, privateHeaders } from "./personal-access";
+import { adminNotFound, isAdmin } from "./admin-access";
+
+/** Route Handler용 운영자 확인. 운영자가 아니면 404 응답, 운영자면 null */
 export async function requireOperator(request: Request) {
- const result = await access(request);
- if (result.denied) return result.denied;
- if (result.user.role !== "OPERATOR") return Response.json({message:"관리자 권한이 필요해요."}, {status:403,headers:privateHeaders});
- return null;
+  return (await isAdmin(request.headers)) ? null : adminNotFound();
 }

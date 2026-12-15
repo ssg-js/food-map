@@ -1,2 +1,7 @@
 import { redirect } from "next/navigation";
-export default function AdminPage() { redirect("/admin/api-usage"); }
+import { requireAdminPage } from "@/shared/lib/admin-access";
+
+export default async function AdminPage() {
+  await requireAdminPage();
+  redirect("/admin/api-usage");
+}
