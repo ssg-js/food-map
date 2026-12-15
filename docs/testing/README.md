@@ -102,7 +102,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 네이버 지도 (`docs/features/naver-map.md`) | `map-lifecycle.test.ts`, `deployment-config.test.ts` | - | - (live 키가 필요해 수동 확인) |
 | 장소 카드·내 맛집 탭 (`docs/features/place-detail-card.md`) | `saved-on-map.test.ts` | - | `place-detail-card.spec.ts` |
 | 공공데이터 가게 정보 (`docs/features/public-data-stores.md`) | `public-data-store.test.ts` | `api-usage.test.ts` | `catalog.spec.ts`, `place-detail-card.spec.ts` |
-| 가게 인덱스·CSV 적재 (`docs/features/store-index.md`) | `store-index.test.ts` | `store-index.test.ts` | - |
+| 가게 인덱스·CSV 적재·폐업 표시 (`docs/features/store-index.md`) | `store-index.test.ts` | `store-index.test.ts` | - (적재 데이터가 필요해 수동 확인) |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts`, `store-index.test.ts` | `store-index.test.ts` | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 계정·보안·복구 | `admin-auth.test.ts`, `frontend-readiness.test.ts` | - | `account-security.spec.ts`, `mobile-ui/frontend-session.spec.ts` |
 | 저장·카테고리·소유권 | `registration-api.test.ts`, `personal-query-keys.test.ts` | `api-usage.test.ts`(최신 마이그레이션 적용) | `catalog.spec.ts` |

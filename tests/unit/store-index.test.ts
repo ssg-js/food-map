@@ -23,6 +23,7 @@ import {
   recordToPlace,
   type StoreIndex,
 } from "../../src/shared/lib/public-data/store-index";
+import { flattenRestaurant } from "../../src/shared/lib/catalog";
 import {
   handleBuildingStores,
   handlePlaceSearch,
@@ -72,6 +73,22 @@ test("검색 대상 키에는 상호·업종·동네·주소·건물명이 공�
     "성수빌딩",
   ])
     assert.ok(searchKey.includes(part), part);
+});
+
+test("지번 주소는 도로명 주소가 없을 때만 검색 키에 넣는다", () => {
+  const base = { name: "가게", legalDongName: "성수동1가" };
+  const withRoad = storeSearchKeys({
+    ...base,
+    roadAddress: "서울특별시 성동구 성수이로 1",
+    lotAddress: "서울특별시 성동구 성수동1가 1-1",
+  }).searchKey;
+  assert.ok(!withRoad.includes("1-1"));
+  assert.ok(withRoad.includes("성수동1가"));
+  const lotOnly = storeSearchKeys({
+    ...base,
+    lotAddress: "서울특별시 성동구 성수동1가 1-1",
+  });
+  assert.ok(lotOnly.searchKey.includes("성수동1가1-1"));
 });
 
 test("적재 범위: 지도의 네 모서리와 중심이 모두 적재된 시도 범위 안일 때만 DB로 검색한다", () => {
@@ -370,4 +387,28 @@ test("같은 건물: DB에 있으면 DB 결과를, 없거나 DB 오류면 공공
   const fallback = await handleBuildingStores(request, buildingId, broken.deps);
   assert.equal(fallback.status, 200);
   assert.equal(broken.calls.fetched, 1);
+});
+
+test("저장한 가게가 최신 적재에서 빠졌으면 storeMissing으로 알리고 저장한 정보는 그대로 둔다", () => {
+  const row = {
+    id: "r1",
+    googlePlaceId: null,
+    storeId: "S1",
+    name: "김밥천국",
+    address: "주소",
+    latitude: 37.5,
+    longitude: 127,
+    category: null,
+    buildingId: null,
+    buildingName: null,
+    floor: null,
+    updatedAt: new Date("2026-12-01T00:00:00Z"),
+    categories: [],
+  } as unknown as Parameters<typeof flattenRestaurant>[0];
+  const present = flattenRestaurant(row, new Set(["S2"]));
+  assert.equal("storeMissing" in present, false);
+  const missing = flattenRestaurant(row, new Set(["S1"]));
+  assert.equal(missing.storeMissing, true);
+  assert.equal(missing.place?.name, "김밥천국");
+  assert.equal("storeMissing" in flattenRestaurant(row), false);
 });

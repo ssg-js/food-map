@@ -16,6 +16,7 @@ import {
   naverMapSearchUrl,
   personalQueryKeys,
   PLACE_DATA_CREDIT,
+  STORE_MISSING_NOTICE,
 } from "@food-map/registration";
 import { usePersonalAuth } from "../../shared/session";
 import type {
@@ -77,6 +78,9 @@ function SavedCard({
           ? [place.address, place.category].filter(Boolean).join(" · ")
           : "공공데이터 가게로 다시 저장하면 지도에서 볼 수 있어요."}
       </Text>
+      {item.storeMissing && (
+        <Text style={s.storeMissing}>{STORE_MISSING_NOTICE}</Text>
+      )}
       <View style={s.row}>
         {item.categories.map((c) => (
           <Text key={c.id} style={s.tag}>
@@ -484,6 +488,7 @@ const s = StyleSheet.create({
   h1: { fontSize: 28, fontWeight: "800", color: "#191f28" },
   h2: { fontSize: 17, fontWeight: "700", color: "#191f28" },
   muted: { fontSize: 13, lineHeight: 21, color: "#6b7684" },
+  storeMissing: { fontSize: 13, lineHeight: 20, color: "#b45309" },
   card: { backgroundColor: "white", borderRadius: 16, padding: 18, gap: 14 },
   row: {
     flexDirection: "row",

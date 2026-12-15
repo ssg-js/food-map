@@ -18,6 +18,9 @@ export interface Place {
 }
 /** 화면에 표시하는 가게 정보 출처 */
 export const PLACE_DATA_CREDIT = "소상공인시장진흥공단 상가(상권)정보";
+/** 저장한 가게가 최신 공공데이터에 없을 때 보여주는 안내 */
+export const STORE_MISSING_NOTICE =
+  "최신 공공데이터에 없는 가게예요. 폐업했거나 옮겼을 수 있어요.";
 export type CategoryKind = "FOOD" | "PURPOSE" | "DISH" | "UNCLASSIFIED";
 export type EditableCategoryKind = Exclude<CategoryKind, "UNCLASSIFIED">;
 export interface Category {
@@ -35,6 +38,8 @@ export interface Restaurant {
   place: Place | null;
   /** 공공데이터 전환 전 Google 장소로 저장한 행 */
   legacy?: boolean;
+  /** 최신 공공데이터 적재에 이 가게가 없다(폐업·이전·번호 변경 추정). 저장한 정보는 그대로 둔다. */
+  storeMissing?: boolean;
   updatedAt?: string;
   categories: Category[];
 }

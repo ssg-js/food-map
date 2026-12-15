@@ -19,7 +19,20 @@ type Usage = {
   dailyRemaining: number;
   browserMapEnabled: boolean;
   fetchedAt: string;
+  stores: {
+    coverage: {
+      sidoCode: string;
+      sidoName: string;
+      storeCount: number;
+      sourceMonth: string;
+      importedAt: string;
+    }[];
+    inactive: number;
+  };
 };
+
+/** 202609 → 2026.09 */
+const monthLabel = (month: string) => `${month.slice(0, 4)}.${month.slice(4)}`;
 export function AdminDashboard() {
   const [data, setData] = useState<Usage | null>(null),
     [error, setError] = useState(""),
@@ -272,6 +285,41 @@ export function AdminDashboard() {
                 <p>✓ DB 확인 실패 시 검색 차단</p>
               </section>
             </div>
+            <section className="admin-card">
+              <h2>가게 데이터</h2>
+              {data.stores.coverage.length ? (
+                <>
+                  <p>
+                    {data.stores.coverage.length}개 시도 · 음식점{" "}
+                    {data.stores.coverage
+                      .reduce((sum, c) => sum + c.storeCount, 0)
+                      .toLocaleString()}
+                    곳 · 최신 적재에 없던 가게{" "}
+                    {data.stores.inactive.toLocaleString()}곳
+                  </p>
+                  <div className="admin-provider-rows">
+                    {data.stores.coverage.map((c) => (
+                      <div key={c.sidoCode}>
+                        <span>
+                          {c.sidoName} · {monthLabel(c.sourceMonth)} 기준 ·{" "}
+                          {new Date(c.importedAt).toLocaleDateString("ko-KR")}{" "}
+                          적재
+                        </span>
+                        <strong>{c.storeCount.toLocaleString()}곳</strong>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <p>
+                  적재된 지역이 없어요. 모든 검색이 공공데이터 API를 사용합니다.
+                </p>
+              )}
+              <p className="field-help">
+                적재된 지역의 검색은 외부 호출 없이 DB에서 처리해요. 분기마다
+                CSV로 다시 적재합니다(npm run stores:import).
+              </p>
+            </section>
           </>
         )}
         <footer>조회 전용 · 한도 변경은 서버 설정에서 관리</footer>

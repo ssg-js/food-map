@@ -62,13 +62,33 @@ export function storedPlace(row: CatalogRow): Place | null {
   return place;
 }
 
+/**
+ * 저장한 가게 중 최신 공공데이터 적재에서 빠진(비활성) 가게 번호.
+ * 가게 인덱스(Store)는 모든 사용자가 함께 쓰는 공개 데이터라 ownerId 조건이 없다.
+ */
+export async function missingStoreIds(
+  rows: readonly { storeId: string | null }[],
+): Promise<ReadonlySet<string>> {
+  const ids = [...new Set(rows.flatMap((r) => (r.storeId ? [r.storeId] : [])))];
+  if (!ids.length) return new Set();
+  const missing = await prisma.store.findMany({
+    where: { id: { in: ids }, active: false },
+    select: { id: true },
+  });
+  return new Set(missing.map((s) => s.id));
+}
+
 /** API 응답 모양. placeId는 공공데이터 가게 번호이고, 이전 Google 행은 placeId·place가 null이다. */
-export function flattenRestaurant(row: CatalogRow) {
+export function flattenRestaurant(
+  row: CatalogRow,
+  missing: ReadonlySet<string> = new Set(),
+) {
   return {
     id: row.id,
     placeId: row.storeId,
     place: storedPlace(row),
     legacy: !row.storeId && !!row.googlePlaceId,
+    ...(row.storeId && missing.has(row.storeId) ? { storeMissing: true } : {}),
     updatedAt: row.updatedAt,
     categories: row.categories.map((r) => r.category),
   };
@@ -140,8 +160,14 @@ export async function listCatalog(url: URL, ownerId: string) {
     }),
     prisma.restaurant.count({ where }),
   ]);
+  const missing = await missingStoreIds(rows);
   return privateJson(
-    { items: rows.map(flattenRestaurant), total, page, pageSize },
+    {
+      items: rows.map((row) => flattenRestaurant(row, missing)),
+      total,
+      page,
+      pageSize,
+    },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

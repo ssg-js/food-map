@@ -1,6 +1,7 @@
 import { prisma } from "@/shared/lib/prisma";
 import { isAdmin, privateHeaders } from "@/shared/lib/admin-access";
 import { externalMode } from "@/shared/lib/public-data/provider";
+import { storeIndexStatus } from "@/shared/lib/public-data/store-index";
 import {
   readUsageLimits,
   usageStatus,
@@ -20,9 +21,12 @@ export async function GET() {
       { month: string; day: string }[]
     >`SELECT to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM') AS month,to_char(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Seoul','YYYY-MM-DD') AS day`;
     const mode = externalMode();
-    const usage = await prisma.apiUsage.findMany({
-      where: { mode, scope: "global", period: { startsWith: clock.month } },
-    });
+    const [usage, stores] = await Promise.all([
+      prisma.apiUsage.findMany({
+        where: { mode, scope: "global", period: { startsWith: clock.month } },
+      }),
+      storeIndexStatus(),
+    ]);
     const config = readUsageLimits(process.env);
     const limits = config.ok ? config.limits : null;
     const count = (api: string, period: string) =>
@@ -61,6 +65,7 @@ export async function GET() {
             count: r.count,
           })),
         status: usageStatus({ day: dailyUsed, month: used }, config, enabled),
+        stores,
         browserMapEnabled:
           mode === "live" && !!process.env.NEXT_PUBLIC_NAVER_MAP_KEY_ID?.trim(),
         fetchedAt: new Date().toISOString(),

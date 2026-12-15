@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createCatalogApi,
   PLACE_DATA_CREDIT,
+  STORE_MISSING_NOTICE,
   personalQueryKeys,
   type Restaurant,
   type Category,
@@ -35,6 +36,9 @@ function PlaceCard({
           ? [place.address, place.category].filter(Boolean).join(" · ")
           : "공공데이터 가게로 다시 저장하면 지도에서 볼 수 있어요."}
       </p>
+      {item.storeMissing && (
+        <p className="store-missing">{STORE_MISSING_NOTICE}</p>
+      )}
       <div className="category-chips">
         {item.categories.map((c) => (
           <span className="catalog-tag" key={c.id}>
