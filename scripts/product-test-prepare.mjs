@@ -56,7 +56,8 @@ try {
       BETTER_AUTH_SECRET: "testauth-only-secret-01234567890123456789",
       PERSONAL_SETUP_TOKEN: "test-setup-only-token",
       AUTH_BASE_URL: "http://127.0.0.1:3300",
-      AUTH_TRUSTED_ORIGINS: "http://127.0.0.1:3300",
+      // 패스키는 IP 주소에서 쓸 수 없어 어드민 기기 테스트는 localhost로 접속한다.
+      AUTH_TRUSTED_ORIGINS: "http://127.0.0.1:3300,http://localhost:3300",
       ADMIN_ACCESS_KEY: "product-test-only-access-key-0123456789",
       FOOD_MAP_PRODUCT_TEST: "true",
       schema,

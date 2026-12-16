@@ -29,7 +29,7 @@ npm run dev
 - `BETTER_AUTH_SECRET`: 개발과 다른 충분히 긴 무작위 값. 초기 계정 생성에 쓰는 `PERSONAL_SETUP_TOKEN`과 분리한다. 무작위 생성 예시는 `env.example`에 있다.
 - `PERSONAL_SETUP_TOKEN`: 최초 개인 계정 생성 시만 안전하게 전달한다. 설정 완료 후 환경에서 제거해도 된다. 계정·복구 키를 안전하게 보관하고 공개 회원가입은 열지 않는다.
 - `AUTH_BASE_URL`: 운영의 정확한 `https://서비스도메인` origin. path/query/userinfo 없이 설정한다.
-- `AUTH_TRUSTED_ORIGINS`: 허용할 HTTPS origin을 쉼표로 구분. 운영에서는 localhost·와일드카드를 포함하지 않는다.
+- `AUTH_TRUSTED_ORIGINS`: 허용할 HTTPS origin을 쉼표로 구분. 운영에서는 localhost·와일드카드를 포함하지 않는다. 어드민 기기(패스키)는 접속한 출처의 호스트에 묶이므로 운영 도메인이 반드시 들어 있어야 하고, 도메인을 바꾸면 기기를 다시 등록해야 한다(`docs/features/admin-passkey.md`).
 - `EXTERNAL_API_MODE=mock`: 최초 검증 배포에서 비용을 발생시키지 않는 권장 시작값. 실제 연결 여부를 사용자가 혼동하지 않게 모의 표시를 유지한다.
 - live로 바꿀 때 서버용 `PUBLIC_DATA_SERVICE_KEY`(공공데이터포털 상가정보)와 공개 브라우저용 `NEXT_PUBLIC_NAVER_MAP_KEY_ID`(네이버 지도 Client ID)를 설정한다. 이 서비스는 검색 결과를 지도에 표시하므로 live 모드에서 실제 지도 설정도 요구한다.
 - `API_DAILY_LIMIT`, `API_MONTHLY_LIMIT`: 서비스 전체의 일·월 외부 API 한도(양의 정수, 기본 100/1000). `API_USER_DAILY_LIMIT`, `API_USER_MONTHLY_LIMIT`: 계정별 한도(비우면 전체 한도와 같음). `API_USAGE_WARN_RATIO`: 경고 비율(기본 0.8). 일·월은 한국 시간(KST) 기준이다. 공공데이터포털 개발계정의 일일 트래픽보다 `API_DAILY_LIMIT`을 작게 둔다. 자세한 동작은 `docs/features/api-usage-limits.md`.

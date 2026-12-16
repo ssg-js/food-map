@@ -304,9 +304,11 @@ test("mock store search, three-group filter, map and responsive UI", async ({
     path: `docs/screenshots/personal-saved-${info.project.name}.png`,
     fullPage: true,
   });
+  // 운영자도 기기(패스키) 확인 전에는 어드민 대신 확인 화면을 본다(docs/features/admin-passkey.md).
   await page.goto("/admin/api-usage");
+  await expect(page).toHaveURL(/\/admin\/verify$/);
   await expect(
-    page.getByText("모의 API · 유료 호출 없음", { exact: true }),
+    page.getByRole("heading", { name: "어드민 기기 확인" }),
   ).toBeVisible();
 });
 

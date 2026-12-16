@@ -2,6 +2,7 @@
 import { notifySessionChanged } from "@/shared/lib/session-change";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AdminPasskeyList } from "@/features/admin-passkeys";
 type Usage = {
   mode: "mock" | "live";
   personalUsage: { api: string; count: number; mode: string }[];
@@ -43,8 +44,8 @@ export function AdminDashboard() {
     setError("");
     try {
       const r = await fetch("/api/admin/usage", { cache: "no-store" });
-      // 세션이 끝났거나 운영자 권한이 없어졌으면 서버가 404 화면으로 바꾼다.
-      if (r.status === 401 || r.status === 404) {
+      // 세션이 끝났거나 권한이 없어졌으면 404 화면, 기기 확인이 만료됐으면(403) 확인 화면으로 서버가 보낸다.
+      if (r.status === 401 || r.status === 403 || r.status === 404) {
         router.refresh();
         return;
       }
@@ -321,6 +322,7 @@ export function AdminDashboard() {
                 CSV로 다시 적재합니다(npm run stores:import).
               </p>
             </section>
+            <AdminPasskeyList />
           </>
         )}
         <footer>조회 전용 · 한도 변경은 서버 설정에서 관리</footer>

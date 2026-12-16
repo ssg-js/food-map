@@ -60,6 +60,13 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
     });
 
     await login(page.request);
+    // 기기 확인 전에는 운영자도 사용량을 볼 수 없다.
+    expect((await page.request.get("/api/admin/usage")).status()).toBe(403);
+    // 패스키 흐름은 admin-passkey.spec.ts에서 확인한다. 여기서는 세션을 확인된 상태로 둔다.
+    await db.session.updateMany({
+      where: { userId: "testa" },
+      data: { adminVerifiedAt: new Date() },
+    });
     const usage = await (await page.request.get("/api/admin/usage")).json();
     expect(usage.status).toBe("WARNING");
     expect(usage.dailyUsed).toBe(WARNING_COUNT);
