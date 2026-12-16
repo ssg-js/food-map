@@ -105,6 +105,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 가게 인덱스·CSV 적재·폐업 표시 (`docs/features/store-index.md`) | `store-index.test.ts` | `store-index.test.ts` | - (적재 데이터가 필요해 수동 확인) |
 | 위치 권한 재요청 (`docs/features/location-permission.md`) | `location-permission.test.ts` | - | `default-location.spec.ts` |
 | 가게 변경 알림·반영 (`docs/features/store-changes.md`) | `store-changes.test.ts` | `store-changes.test.ts` | `store-changes.spec.ts` |
+| 검색 결과 한도 안내 (`docs/features/search-result-limit.md`) | `viewport-search.test.ts` | - | `viewport-search.spec.ts` |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts`, `store-index.test.ts` | `store-index.test.ts` | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 어드민 접근 차단 (`docs/features/admin-access.md`) | - | - | `api-usage-admin.spec.ts`, `catalog.spec.ts` |
 | 운영자 2단계 확인(어드민 기기 패스키) (`docs/features/admin-passkey.md`) | `admin-passkey.test.ts` | - | `admin-passkey.spec.ts`(Chromium 가상 인증기, localhost 접속) |

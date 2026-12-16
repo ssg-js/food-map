@@ -26,6 +26,8 @@ import {
   MIN_SEARCH_LENGTH,
   naverMapSearchUrl,
   PLACE_DATA_CREDIT,
+  SEARCH_RESULTS_CAPPED_NOTICE,
+  searchResultsCapped,
   useRegistration,
   type Place,
   type RegistrationController,
@@ -371,6 +373,11 @@ export function RegistrationScreen() {
                     </Text>
                     <Text style={s.smallMuted}>장소를 선택해주세요</Text>
                   </View>
+                  {searchResultsCapped(flow.search.data.length) && (
+                    <Text style={s.searchCapped} accessibilityRole="text">
+                      {SEARCH_RESULTS_CAPPED_NOTICE}
+                    </Text>
+                  )}
                   {flow.search.data.length === 0 ? (
                     <Feedback>
                       일치하는 장소가 없어요. 지역명과 맛집 이름을 함께
@@ -623,6 +630,15 @@ const s = StyleSheet.create({
   },
   sectionTitle: { fontSize: 16, fontWeight: "700", color: t.text },
   smallMuted: { fontSize: 10, color: t.muted },
+  searchCapped: {
+    fontSize: 12,
+    lineHeight: 18,
+    color: t.muted,
+    backgroundColor: "#f2f4f6",
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 8,
+  },
   candidateList: { maxHeight: 285 },
   candidate: {
     flexDirection: "row",

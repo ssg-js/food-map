@@ -1,4 +1,5 @@
 import {
+  SEARCH_RESULT_LIMIT,
   inViewport,
   validViewport,
   type MapViewport,
@@ -27,8 +28,8 @@ import {
 const HEADERS = { "Cache-Control": "private, no-store, max-age=0" };
 /** 한 번의 검색에서 공공데이터를 최대 몇 페이지까지 받을지. 넘으면 지도를 확대하도록 안내한다. */
 export const MAX_SEARCH_PAGES = 3;
-/** 화면에 돌려줄 검색 결과 수 */
-export const SEARCH_RESULT_LIMIT = 30;
+/** 검색 결과 수 한도: 화면 안내와 같은 값을 쓰도록 공통 패키지에 둔다. */
+export { SEARCH_RESULT_LIMIT };
 /** 같은 건물에서 받을 가게 수 */
 export const BUILDING_RESULT_LIMIT = 100;
 const RETRY_AFTER_SECONDS = 60;

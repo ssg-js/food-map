@@ -155,3 +155,38 @@ test("moving during an in-flight search keeps the new-area button after response
     page.locator(".candidate-row").filter({ hasText: "모의 돈카츠 성수점" }),
   ).toBeVisible();
 });
+test("search results that reach the limit say more may exist and how to narrow them", async ({
+  page,
+}) => {
+  await login(page);
+  // 모의 데이터는 3곳뿐이라 응답만 한도(30곳)로 바꿔 화면 안내를 확인한다. docs/features/search-result-limit.md
+  const LIMIT = 30;
+  await page.route("**/api/places/search?*", (route) =>
+    route.fulfill({
+      json: Array.from({ length: LIMIT }, (_, i) => ({
+        placeId: `limit-${i}`,
+        name: `한도 테스트 식당 ${i + 1}`,
+        address: "서울 성동구 성수동",
+        location: { latitude: 37.545 + i * 0.0001, longitude: 127.05 },
+      })),
+    }),
+  );
+  await page.goto("/map");
+  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("식당");
+  await page.getByRole("button", { name: "검색", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: `검색 결과 ${LIMIT}곳` }),
+  ).toBeVisible();
+  await expect(page.getByRole("note")).toHaveText(
+    /가까운 순으로 30곳까지 보여줘요. 찾는 가게가 없으면 지도를 확대/,
+  );
+
+  // 한도보다 적으면 안내하지 않는다
+  await page.unroute("**/api/places/search?*");
+  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("돈카츠");
+  await page.getByRole("button", { name: "검색", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: /^검색 결과 \d+곳$/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("note")).toHaveCount(0);
+});

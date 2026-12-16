@@ -11,6 +11,7 @@ export { createAccountApi } from "./account-api";
 
 export * from "./viewport";
 export * from "./location-permission";
+export * from "./search-results";
 
 export * from "./map-bridge";
 
