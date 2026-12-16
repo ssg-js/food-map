@@ -1468,6 +1468,30 @@ button:disabled[aria-pressed="true"] {
 .saved-search .text-button {
   align-self: flex-start;
 }
+.store-change {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff8eb;
+  font-size: 13px;
+}
+.store-change p {
+  margin: 0;
+}
+.store-change-next {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.store-change-next span {
+  color: var(--muted);
+}
+.store-change .button {
+  align-self: flex-start;
+}
 .saved-filters {
   margin-bottom: 12px;
 }

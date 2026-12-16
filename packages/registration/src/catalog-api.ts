@@ -5,6 +5,7 @@ import {
   type Category,
   type Restaurant,
   type EditableCategoryKind,
+  type StoreChangeRequest,
 } from "./api";
 export interface CatalogPage {
   items: Restaurant[];
@@ -94,6 +95,13 @@ export function createCatalogApi(baseUrl = "", fetcher: typeof fetch = fetch) {
           categoryIds,
           expectedUpdatedAt: item.updatedAt,
         }),
+      });
+    },
+    /** 최신 가게 정보로 바꾸거나(refresh) 옮긴 가게로 저장을 옮긴다(relocate). 카테고리는 그대로다. */
+    async applyStoreChange(item: Restaurant, change: StoreChangeRequest) {
+      return request(`/api/restaurants/${encodeURIComponent(item.id)}/store`, {
+        method: "POST",
+        body: JSON.stringify({ ...change, expectedUpdatedAt: item.updatedAt }),
       });
     },
     async deleteRestaurant(item: Restaurant) {
