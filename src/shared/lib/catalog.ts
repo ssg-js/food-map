@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./prisma";
 import type { Place } from "@food-map/registration";
+import { storeChanges, type StoreChange } from "./store-changes";
 export const catalogSelect = {
   id: true,
   googlePlaceId: true,
@@ -62,33 +63,31 @@ export function storedPlace(row: CatalogRow): Place | null {
   return place;
 }
 
-/**
- * 저장한 가게 중 최신 공공데이터 적재에서 빠진(비활성) 가게 번호.
- * 가게 인덱스(Store)는 모든 사용자가 함께 쓰는 공개 데이터라 ownerId 조건이 없다.
- */
-export async function missingStoreIds(
-  rows: readonly { storeId: string | null }[],
-): Promise<ReadonlySet<string>> {
-  const ids = [...new Set(rows.flatMap((r) => (r.storeId ? [r.storeId] : [])))];
-  if (!ids.length) return new Set();
-  const missing = await prisma.store.findMany({
-    where: { id: { in: ids }, active: false },
-    select: { id: true },
-  });
-  return new Set(missing.map((s) => s.id));
+/** 저장한 맛집 행들의 최신 가게 인덱스 변경 사항(폐업·이전 후보·정보 변경) */
+export function rowChanges(
+  rows: readonly CatalogRow[],
+  ownerId: string,
+): Promise<ReadonlyMap<string, StoreChange>> {
+  return storeChanges(
+    rows.map((row) => ({ storeId: row.storeId, place: storedPlace(row) })),
+    ownerId,
+  );
 }
 
 /** API 응답 모양. placeId는 공공데이터 가게 번호이고, 이전 Google 행은 placeId·place가 null이다. */
 export function flattenRestaurant(
   row: CatalogRow,
-  missing: ReadonlySet<string> = new Set(),
+  changes: ReadonlyMap<string, StoreChange> = new Map(),
 ) {
+  const change = row.storeId ? changes.get(row.storeId) : undefined;
   return {
     id: row.id,
     placeId: row.storeId,
     place: storedPlace(row),
     legacy: !row.storeId && !!row.googlePlaceId,
-    ...(row.storeId && missing.has(row.storeId) ? { storeMissing: true } : {}),
+    ...(change?.missing ? { storeMissing: true } : {}),
+    ...(change?.relocation ? { relocation: change.relocation } : {}),
+    ...(change?.latest ? { latestPlace: change.latest } : {}),
     updatedAt: row.updatedAt,
     categories: row.categories.map((r) => r.category),
   };
@@ -149,10 +148,10 @@ export async function listCatalog(url: URL, ownerId: string) {
     }),
     prisma.restaurant.count({ where }),
   ]);
-  const missing = await missingStoreIds(rows);
+  const changes = await rowChanges(rows, ownerId);
   return privateJson(
     {
-      items: rows.map((row) => flattenRestaurant(row, missing)),
+      items: rows.map((row) => flattenRestaurant(row, changes)),
       total,
       page,
       pageSize,

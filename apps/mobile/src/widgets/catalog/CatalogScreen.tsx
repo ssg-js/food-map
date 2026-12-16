@@ -17,6 +17,8 @@ import {
   personalQueryKeys,
   PLACE_DATA_CREDIT,
   STORE_MISSING_NOTICE,
+  STORE_RELOCATION_NOTICE,
+  STORE_UPDATED_NOTICE,
 } from "@food-map/registration";
 import { usePersonalAuth } from "../../shared/session";
 import type {
@@ -24,6 +26,7 @@ import type {
   Category,
   Place,
   EditableCategoryKind,
+  StoreChangeRequest,
 } from "@food-map/registration";
 import { catalogApi as api } from "../../shared/catalog-api";
 import { OperatorAccess } from "../../features/operator-access";
@@ -57,16 +60,55 @@ function Chip({
     </Pressable>
   );
 }
+/** 최신 가게 인덱스와 다를 때: 바뀐 정보 또는 이전 후보를 보여주고, 사용자가 고르면 반영한다. 웹: SavedRestaurants */
+function StoreChangeNotice({
+  item,
+  busy,
+  onApply,
+}: {
+  item: Restaurant;
+  busy: boolean;
+  onApply: (change: StoreChangeRequest) => void;
+}) {
+  const next = item.relocation ?? item.latestPlace;
+  if (!next) return null;
+  const relocate = !!item.relocation;
+  return (
+    <View style={s.storeChange} accessibilityLabel="가게 정보 변경">
+      <Text style={s.storeMissing}>
+        {relocate ? STORE_RELOCATION_NOTICE : STORE_UPDATED_NOTICE}
+      </Text>
+      <Text style={s.h2}>{next.name}</Text>
+      <Text style={s.muted}>{next.address}</Text>
+      <ActionButton
+        label={relocate ? "이 가게로 저장 옮기기" : "최신 정보로 바꾸기"}
+        secondary
+        disabled={busy}
+        onPress={() =>
+          onApply(
+            relocate
+              ? { action: "relocate", placeId: next.placeId }
+              : { action: "refresh" },
+          )
+        }
+      />
+    </View>
+  );
+}
 function SavedCard({
   item,
   onSelect,
   onEdit,
   onDelete,
+  onStoreChange,
+  storeChangeBusy,
 }: {
   item: Restaurant;
   onSelect: (p: Place) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onStoreChange: (change: StoreChangeRequest) => void;
+  storeChangeBusy: boolean;
 }) {
   // 가게 정보는 저장할 때 남긴 값이다. 공공데이터 전환 전 Google 행은 정보가 없다.
   const place = item.place;
@@ -81,6 +123,11 @@ function SavedCard({
       {item.storeMissing && (
         <Text style={s.storeMissing}>{STORE_MISSING_NOTICE}</Text>
       )}
+      <StoreChangeNotice
+        item={item}
+        busy={storeChangeBusy}
+        onApply={onStoreChange}
+      />
       <View style={s.row}>
         {item.categories.map((c) => (
           <Text key={c.id} style={s.tag}>
@@ -175,6 +222,23 @@ export function CatalogScreen({ mode }: { mode: "saved" | "categories" }) {
         queryKey: personalQueryKeys.categories(ownerId),
       });
     },
+  });
+  const storeChange = useMutation({
+    mutationFn: (input: { item: Restaurant; change: StoreChangeRequest }) =>
+      api.applyStoreChange(input.item, input.change),
+    retry: false,
+    onSuccess: (_, { change }) => {
+      setNotice(
+        change.action === "relocate"
+          ? "저장을 옮긴 가게로 바꿨어요. 카테고리는 그대로예요."
+          : "최신 가게 정보로 바꿨어요.",
+      );
+      setPlace(null);
+      void client.invalidateQueries({
+        queryKey: personalQueryKeys.catalog(ownerId),
+      });
+    },
+    onError: (error) => setNotice(error.message),
   });
   function editRestaurant(item: Restaurant, deleting: boolean) {
     mutation.reset();
@@ -327,6 +391,8 @@ export function CatalogScreen({ mode }: { mode: "saved" | "categories" }) {
                 }}
                 onEdit={() => editRestaurant(item, false)}
                 onDelete={() => editRestaurant(item, true)}
+                onStoreChange={(change) => storeChange.mutate({ item, change })}
+                storeChangeBusy={storeChange.isPending}
               />
             ))}
             {list.data &&
@@ -489,6 +555,12 @@ const s = StyleSheet.create({
   h2: { fontSize: 17, fontWeight: "700", color: "#191f28" },
   muted: { fontSize: 13, lineHeight: 21, color: "#6b7684" },
   storeMissing: { fontSize: 13, lineHeight: 20, color: "#b45309" },
+  storeChange: {
+    gap: 6,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: "#fff8eb",
+  },
   card: { backgroundColor: "white", borderRadius: 16, padding: 18, gap: 14 },
   row: {
     flexDirection: "row",

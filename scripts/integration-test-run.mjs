@@ -59,4 +59,21 @@ if (storesMigrated === 0)
     { STORE_TEST_DATABASE_URL: pooled(stores) },
   );
 
+// 저장한 맛집의 가게 변경(폐업·이전 후보·정보 변경)과 반영. 앱 코드의 prisma가 이 스키마를 쓰도록 DATABASE_URL을 바꾼다.
+const changes = schemaUrl("store_changes_test");
+const changesMigrated = run(
+  ["node_modules/prisma/build/index.js", "migrate", "deploy"],
+  { DATABASE_URL: changes.toString() },
+);
+failed ||= changesMigrated;
+if (changesMigrated === 0)
+  failed ||= run(
+    ["--import", "tsx", "--test", "tests/integration/store-changes.test.ts"],
+    // 로컬 Prisma dev DB는 연결을 공유하므로 prepared statement를 쓰지 않는 pooled 주소로만 연결한다.
+    {
+      DATABASE_URL: pooled(changes),
+      STORE_CHANGES_TEST_DATABASE_URL: pooled(changes),
+    },
+  );
+
 process.exitCode = failed;

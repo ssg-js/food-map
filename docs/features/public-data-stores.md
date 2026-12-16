@@ -48,4 +48,4 @@
 
 - 상호명 검색 품질과 호출량 문제는 CSV 적재 가게 인덱스로 개선한다(`docs/features/store-index.md`). 적재되지 않은 지역은 이 문서의 API 경로를 그대로 쓴다.
 - 사용량 일·월 기준은 Google 정리 작업에서 한국 시간으로 바꿨다(`docs/features/api-usage-limits.md`).
-- 저장한 가게 정보는 저장 시점 기준이다. 폐업·이전 반영(`storeListByDate`)은 아직 없다.
+- 저장한 가게 정보는 저장 시점 기준이다. 2026-12-17: 가게 인덱스와 비교해 정보 변경·이전 후보를 알리고 사용자가 고르면 반영한다(`docs/features/store-changes.md`). 증분 동기화(`storeListByDate`)는 아직 없다.

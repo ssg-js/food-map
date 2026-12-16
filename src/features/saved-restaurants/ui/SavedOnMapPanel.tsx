@@ -3,6 +3,8 @@ import { useState } from "react";
 import {
   PLACE_DATA_CREDIT,
   STORE_MISSING_NOTICE,
+  STORE_RELOCATION_NOTICE,
+  STORE_UPDATED_NOTICE,
   type Category,
   type Place,
 } from "@food-map/registration";
@@ -185,6 +187,14 @@ export function SavedOnMapPanel({
                       {restaurant.storeMissing && (
                         <span className="store-missing">
                           {STORE_MISSING_NOTICE}
+                        </span>
+                      )}
+                      {(restaurant.relocation || restaurant.latestPlace) && (
+                        <span className="store-missing">
+                          {restaurant.relocation
+                            ? STORE_RELOCATION_NOTICE
+                            : STORE_UPDATED_NOTICE}{" "}
+                          저장한 맛집 목록에서 반영할 수 있어요.
                         </span>
                       )}
                       <span className="saved-row-tags">

@@ -21,6 +21,15 @@ export const PLACE_DATA_CREDIT = "소상공인시장진흥공단 상가(상권)�
 /** 저장한 가게가 최신 공공데이터에 없을 때 보여주는 안내 */
 export const STORE_MISSING_NOTICE =
   "최신 공공데이터에 없는 가게예요. 폐업했거나 옮겼을 수 있어요.";
+/** 빠진 가게 근처에 같은 상호의 영업 중 가게가 있을 때 */
+export const STORE_RELOCATION_NOTICE =
+  "근처에 같은 이름의 가게가 있어요. 옮겼다면 저장을 옮길 수 있어요.";
+/** 영업 중인 가게의 상호·주소·위치가 저장한 정보와 다를 때 */
+export const STORE_UPDATED_NOTICE = "가게 정보가 바뀌었어요.";
+/** 저장한 맛집에 가게 변경을 반영하는 요청. 서버가 가게 인덱스에서 다시 확인한다. */
+export type StoreChangeRequest =
+  | { action: "refresh" }
+  | { action: "relocate"; placeId: string };
 export type CategoryKind = "FOOD" | "PURPOSE" | "DISH" | "UNCLASSIFIED";
 export type EditableCategoryKind = Exclude<CategoryKind, "UNCLASSIFIED">;
 export interface Category {
@@ -40,6 +49,10 @@ export interface Restaurant {
   legacy?: boolean;
   /** 최신 공공데이터 적재에 이 가게가 없다(폐업·이전·번호 변경 추정). 저장한 정보는 그대로 둔다. */
   storeMissing?: boolean;
+  /** 빠진 가게와 상호가 같은 근처 영업 중 가게. 옮겼을 수 있다(사용자가 고르면 저장을 옮긴다). */
+  relocation?: Place;
+  /** 아직 영업 중인 가게의 최신 정보. 상호·주소·위치가 저장한 정보와 다를 때만 온다. */
+  latestPlace?: Place;
   updatedAt?: string;
   categories: Category[];
 }
