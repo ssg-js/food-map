@@ -1509,6 +1509,37 @@ button:disabled[aria-pressed="true"] {
   gap: 4px;
   margin-top: 6px;
 }
+/* 위치 권한이 막혔을 때 지도 위 안내. 말줄임 없이 방법을 모두 보여준다. */
+.location-help {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.location-help.is-compact {
+  top: auto;
+  bottom: 74px;
+}
+.location-help p {
+  margin: 0;
+}
+.location-help p:first-child {
+  font-weight: 700;
+}
+.location-help-actions {
+  display: flex;
+  gap: 12px;
+}
 .saved-pager {
   display: flex;
   justify-content: space-between;

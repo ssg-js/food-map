@@ -103,6 +103,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 장소 카드·내 맛집 탭·이름 검색 (`docs/features/place-detail-card.md`, `docs/features/saved-restaurant-search.md`) | `saved-on-map.test.ts`, `fit-points.test.ts` | - | `place-detail-card.spec.ts` |
 | 공공데이터 가게 정보 (`docs/features/public-data-stores.md`) | `public-data-store.test.ts` | `api-usage.test.ts` | `catalog.spec.ts`, `place-detail-card.spec.ts` |
 | 가게 인덱스·CSV 적재·폐업 표시 (`docs/features/store-index.md`) | `store-index.test.ts` | `store-index.test.ts` | - (적재 데이터가 필요해 수동 확인) |
+| 위치 권한 재요청 (`docs/features/location-permission.md`) | `location-permission.test.ts` | - | `default-location.spec.ts` |
 | 가게 변경 알림·반영 (`docs/features/store-changes.md`) | `store-changes.test.ts` | `store-changes.test.ts` | `store-changes.spec.ts` |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts`, `store-index.test.ts` | `store-index.test.ts` | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 어드민 접근 차단 (`docs/features/admin-access.md`) | - | - | `api-usage-admin.spec.ts`, `catalog.spec.ts` |

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LocationBlockedNotice } from "./LocationBlockedNotice";
 import { View, Text, Pressable } from "react-native";
 import type { Place } from "@food-map/registration";
 import { MapFrame } from "./MapFrame";
@@ -13,6 +14,8 @@ export function MapPreview({
   onSelect?: (p: Place) => void;
 }) {
   const map = usePreviewMap(place, points, onSelect);
+  /** 사용자가 위치 버튼을 눌렀을 때만 권한 안내를 크게 보여준다(자동 요청이 지도를 가리지 않게). */
+  const [showHelp, setShowHelp] = useState(false);
   const [error, setError] = useState("");
   return (
     <View
@@ -65,7 +68,9 @@ export function MapPreview({
           ))}
         </View>
       )}
-      {error || map.message ? (
+      {!error && map.blocked && showHelp ? (
+        <LocationBlockedNotice bottom={62} onOpenSettings={map.openSettings} />
+      ) : error || map.message ? (
         <Text
           accessibilityRole="alert"
           style={{
@@ -87,6 +92,7 @@ export function MapPreview({
         disabled={map.locating}
         onPress={() => {
           setError("");
+          setShowHelp(true);
           void map.locate();
         }}
         style={{

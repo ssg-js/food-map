@@ -12,7 +12,9 @@ export function useSearchMap(flow: RegistrationController) {
     }),
     [located, setLocated] = useState(false);
   const [centerRevision, setCenterRevision] = useState(0);
-  const { requestPosition, locating, message } = useCurrentLocation();
+  const restored = useRef<() => void>(() => {});
+  const { requestPosition, locating, message, blocked, openSettings } =
+    useCurrentLocation(() => restored.current());
   const locate = useCallback(async () => {
     const p = await requestPosition();
     if (p) {
@@ -21,6 +23,9 @@ export function useSearchMap(flow: RegistrationController) {
       setLocated(true);
     }
   }, [requestPosition]);
+  useEffect(() => {
+    restored.current = () => void locate();
+  }, [locate]);
   useEffect(() => {
     const timer = setTimeout(() => {
       void locate();
@@ -63,5 +68,14 @@ export function useSearchMap(flow: RegistrationController) {
   useEffect(() => {
     latest.current = { state, receive };
   }, [state, receive]);
-  return { state, receive, latest, locate, locating, message };
+  return {
+    state,
+    receive,
+    latest,
+    locate,
+    locating,
+    message,
+    blocked,
+    openSettings,
+  };
 }

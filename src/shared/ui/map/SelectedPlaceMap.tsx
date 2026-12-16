@@ -1,7 +1,15 @@
 "use client";
-import type { MapViewport, Place } from "@food-map/registration";
+import {
+  LOCATION_BLOCKED_HELP_WEB,
+  LOCATION_DENIED_MESSAGE,
+  type MapViewport,
+  type Place,
+} from "@food-map/registration";
 import { PointMap } from "./PointMap";
+import { useLocationPermission } from "./useLocationPermission";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+/** 지도 오른쪽 확대·축소 버튼 너비(44px)와 여백 */
+const MAP_CONTROLS_GUTTER_PX = 64;
 export function SelectedPlaceMap({
   apiKey,
   selectedPlace,
@@ -49,6 +57,16 @@ export function SelectedPlaceMap({
   const placeChosen = useRef(false);
   const [locating, setLocating] = useState(true);
   const [message, setMessage] = useState("");
+  /** 마지막 위치 요청이 권한 거절로 끝났는지(Permissions API가 없거나 "prompt"로 보이는 브라우저도 있어 따로 기억한다) */
+  const [denied, setDenied] = useState(false);
+  /** 권한 안내를 펼쳐 둘지. 거절되면 열고, 닫기·검색 시작 시 접는다. */
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [wasShowingMessage, setWasShowingMessage] =
+    useState(showLocationMessage);
+  if (wasShowingMessage !== showLocationMessage) {
+    setWasShowingMessage(showLocationMessage);
+    if (!showLocationMessage) setHelpOpen(false);
+  }
   useEffect(() => {
     const select = (event: Event) => {
       const p = (event as CustomEvent).detail;
@@ -64,7 +82,8 @@ export function SelectedPlaceMap({
     window.addEventListener("food-map-place", select);
     return () => window.removeEventListener("food-map-place", select);
   }, [searchMode]);
-  const locate = useCallback(() => {
+  /** manual: 사용자가 버튼으로 요청했는지. 그때만 권한 안내를 크게 펼친다(자동 요청이 지도를 가리지 않게). */
+  const locate = useCallback((manual = false) => {
     const version = ++requestVersion.current;
     placeChosen.current = false;
     setLocating(true);
@@ -90,6 +109,8 @@ export function SelectedPlaceMap({
         });
         setPlace(null);
         setLocating(false);
+        setDenied(false);
+        setHelpOpen(false);
         setMessage(
           `현재 위치를 표시했어요. 오차 약 ${Math.round(p.coords.accuracy)}m`,
         );
@@ -97,15 +118,21 @@ export function SelectedPlaceMap({
       (e) => {
         if (requestVersion.current !== version) return;
         setLocating(false);
+        const permissionDenied = e.code === e.PERMISSION_DENIED;
+        setDenied(permissionDenied);
+        setHelpOpen(permissionDenied && manual);
         setMessage(
-          e.code === 1
-            ? "위치 권한이 꺼져 있어 기본 지도를 표시해요. 브라우저 설정에서 위치를 허용해주세요."
+          permissionDenied
+            ? LOCATION_DENIED_MESSAGE
             : "현재 위치를 확인하지 못해 기본 지도를 표시해요. 다시 시도해주세요.",
         );
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
     );
   }, []);
+  // 막혀 있던 권한을 사용자가 브라우저 설정에서 허용하면 바로 현재 위치를 찾는다.
+  const permission = useLocationPermission(locate);
+  const blocked = denied || permission === "blocked";
   const invalidateLocation = useCallback(() => {
     requestVersion.current++;
   }, []);
@@ -190,33 +217,84 @@ export function SelectedPlaceMap({
         type="button"
         className="button button-primary"
         disabled={locating}
-        onClick={locate}
+        onClick={() => locate(true)}
         style={{ position: "absolute", right: 16, bottom: 24 }}
       >
         {locating ? "위치 확인 중…" : "현재 위치 표시"}
       </button>
-      {message && showLocationMessage && (
-        <p
-          role="status"
-          title={message}
-          style={{
-            position: "absolute",
-            left: 16,
-            right: 16,
-            top: searchMode ? undefined : 16,
-            bottom: searchMode ? 74 : undefined,
-            background: "white",
-            padding: searchMode ? 8 : 12,
-            fontSize: searchMode ? 12 : undefined,
-            lineHeight: searchMode ? "18px" : undefined,
-            whiteSpace: searchMode ? "nowrap" : undefined,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            borderRadius: 12,
-          }}
+      {blocked && helpOpen ? (
+        <div
+          className={`location-help${searchMode ? " is-compact" : ""}`}
+          role="group"
+          aria-label="위치 권한 안내"
         >
-          {message}
-        </p>
+          <p role="status">{LOCATION_DENIED_MESSAGE}</p>
+          <p>{LOCATION_BLOCKED_HELP_WEB}</p>
+          <div className="location-help-actions">
+            <button
+              type="button"
+              className="text-button"
+              disabled={locating}
+              onClick={() => locate(true)}
+            >
+              다시 시도
+            </button>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setHelpOpen(false)}
+            >
+              닫기
+            </button>
+          </div>
+        </div>
+      ) : (
+        message &&
+        showLocationMessage && (
+          <div
+            style={{
+              position: "absolute",
+              left: 16,
+              // 검색 지도에서는 오른쪽 확대·축소 버튼(좁은 화면에서 아래쪽)을 가리지 않게 비워 둔다.
+              right: searchMode ? MAP_CONTROLS_GUTTER_PX : 16,
+              top: searchMode ? undefined : 16,
+              bottom: searchMode ? 74 : undefined,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              background: "white",
+              padding: searchMode ? 8 : 12,
+              fontSize: searchMode ? 12 : undefined,
+              lineHeight: searchMode ? "18px" : undefined,
+              borderRadius: 12,
+            }}
+          >
+            <p
+              role="status"
+              title={message}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                margin: 0,
+                whiteSpace: searchMode ? "nowrap" : undefined,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {message}
+            </p>
+            {blocked && (
+              <button
+                type="button"
+                className="text-button"
+                style={{ flexShrink: 0, fontSize: "inherit" }}
+                onClick={() => setHelpOpen(true)}
+              >
+                허용 방법
+              </button>
+            )}
+          </div>
+        )
       )}
       {q && !searchMode && (
         <a

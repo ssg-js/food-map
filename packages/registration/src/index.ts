@@ -10,6 +10,7 @@ export { setSessionToken, sessionHeaders } from "./session";
 export { createAccountApi } from "./account-api";
 
 export * from "./viewport";
+export * from "./location-permission";
 
 export * from "./map-bridge";
 
