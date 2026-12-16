@@ -3,7 +3,7 @@ import { privateJson } from "@/shared/lib/private-response";
 import { recordAuthAttempt } from "@/shared/lib/auth-attempt";
 import { auth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
-import { sameOrigin } from "@/shared/lib/admin-auth";
+import { sameOrigin } from "@/shared/lib/same-origin";
 import { privateHeaders } from "@/shared/lib/personal-access";
 import { z } from "zod";
 const schema = z.object({

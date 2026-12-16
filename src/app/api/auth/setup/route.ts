@@ -3,7 +3,7 @@ import { privateJson } from "@/shared/lib/private-response";
 import { timingSafeEqual } from "node:crypto";
 import { auth } from "@/shared/lib/auth";
 import { prisma } from "@/shared/lib/prisma";
-import { sameOrigin } from "@/shared/lib/admin-auth";
+import { sameOrigin } from "@/shared/lib/same-origin";
 import { z } from "zod";
 const schema = z
   .object({

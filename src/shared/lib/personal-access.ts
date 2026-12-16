@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { currentUser } from "./auth";
-import { sameOrigin } from "./admin-auth";
+import { sameOrigin } from "./same-origin";
 import { privateHeaders } from "./private-response";
 export { privateHeaders } from "./private-response";
 export async function access(request: Request) {

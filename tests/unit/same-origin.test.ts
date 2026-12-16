@@ -1,10 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  sameOrigin,
-  signAdminSession,
-  validAdminSession,
-} from "../../src/shared/lib/admin-auth";
+import { sameOrigin } from "../../src/shared/lib/same-origin";
 test("browser host comparison supports Next internal hostname and rejects cross-site origin", () => {
   assert.equal(
     sameOrigin(
@@ -27,13 +23,4 @@ test("browser host comparison supports Next internal hostname and rejects cross-
     false,
   );
   assert.equal(sameOrigin(new Request("http://localhost/")), false);
-});
-test("operator session expires, rejects tampering and cannot survive key rotation", () => {
-  const now = Date.now(),
-    key = "unit-test-key-with-at-least-32-characters",
-    session = signAdminSession(key, now);
-  assert.equal(validAdminSession(session, key, now), true);
-  assert.equal(validAdminSession(session, key, now + 8 * 60 * 60_000), false);
-  assert.equal(validAdminSession(session + "x", key, now), false);
-  assert.equal(validAdminSession(session, key + "rotated", now), false);
 });

@@ -1,5 +1,5 @@
 import { readJsonRequest } from "@/shared/lib/json-body";
-import { sameOrigin } from "@/shared/lib/admin-auth";
+import { sameOrigin } from "@/shared/lib/same-origin";
 import { privateHeaders } from "@/shared/lib/personal-access";
 import {
   findUsername,

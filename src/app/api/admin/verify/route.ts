@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sameOrigin } from "@/shared/lib/admin-auth";
+import { sameOrigin } from "@/shared/lib/same-origin";
 import { adminNotFound, operatorSession } from "@/shared/lib/admin-access";
 import {
   finishVerification,
