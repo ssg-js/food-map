@@ -405,9 +405,9 @@ test("저장한 가게가 최신 적재에서 빠졌으면 storeMissing으로 �
     updatedAt: new Date("2026-12-01T00:00:00Z"),
     categories: [],
   } as unknown as Parameters<typeof flattenRestaurant>[0];
-  const present = flattenRestaurant(row, new Set(["S2"]));
+  const present = flattenRestaurant(row, new Map([["S2", { missing: true }]]));
   assert.equal("storeMissing" in present, false);
-  const missing = flattenRestaurant(row, new Set(["S1"]));
+  const missing = flattenRestaurant(row, new Map([["S1", { missing: true }]]));
   assert.equal(missing.storeMissing, true);
   assert.equal(missing.place?.name, "김밥천국");
   assert.equal("storeMissing" in flattenRestaurant(row), false);

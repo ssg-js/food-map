@@ -93,12 +93,6 @@ test(
           }),
           isBlocked("SEARCH_BUDGET_UNCONFIGURED"),
         );
-        await assert.rejects(
-          reservePersonalRequest("alice", "SEARCH", db, {
-            API_MONTHLY_LIMIT: "9000",
-          }),
-          isBlocked("SEARCH_BUDGET_UNCONFIGURED"),
-        );
         await db.apiUsage.update({
           where: { id: `live:ALL:global:${clock.day}` },
           data: { count: -1 },

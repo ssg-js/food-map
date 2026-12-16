@@ -5,7 +5,7 @@ import { prisma } from "@/shared/lib/prisma";
 import {
   catalogSelect,
   flattenRestaurant,
-  missingStoreIds,
+  rowChanges,
   listCatalog,
   categoryIdsSchema,
 } from "@/shared/lib/catalog";
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       select: catalogSelect,
     });
     return privateJson(
-      row ? flattenRestaurant(row, await missingStoreIds([row])) : null,
+      row ? flattenRestaurant(row, await rowChanges([row], ownerId)) : null,
       {
         headers: privateHeaders,
       },
@@ -43,9 +43,9 @@ export async function GET(request: Request) {
     take: 200,
     select: catalogSelect,
   });
-  const missing = await missingStoreIds(rows);
+  const changes = await rowChanges(rows, ownerId);
   return privateJson(
-    rows.map((row) => flattenRestaurant(row, missing)),
+    rows.map((row) => flattenRestaurant(row, changes)),
     { headers: privateHeaders },
   );
 }

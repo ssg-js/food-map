@@ -5,7 +5,10 @@ import {
   createCatalogApi,
   PLACE_DATA_CREDIT,
   STORE_MISSING_NOTICE,
+  STORE_RELOCATION_NOTICE,
+  STORE_UPDATED_NOTICE,
   personalQueryKeys,
+  type StoreChangeRequest,
   type Restaurant,
   type Category,
   type Place,
@@ -15,16 +18,57 @@ import { OperatorAccess } from "@/features/operator-access";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { SelectedPlaceMap } from "@/shared/ui/map";
 const api = createCatalogApi();
+/** 최신 가게 인덱스와 다를 때: 바뀐 정보 또는 이전 후보를 보여주고, 사용자가 고르면 반영한다. */
+function StoreChangeNotice({
+  item,
+  busy,
+  onApply,
+}: {
+  item: Restaurant;
+  busy: boolean;
+  onApply: (change: StoreChangeRequest) => void;
+}) {
+  const next = item.relocation ?? item.latestPlace;
+  if (!next) return null;
+  const relocate = !!item.relocation;
+  return (
+    <div className="store-change" role="group" aria-label="가게 정보 변경">
+      <p>{relocate ? STORE_RELOCATION_NOTICE : STORE_UPDATED_NOTICE}</p>
+      <p className="store-change-next">
+        <strong>{next.name}</strong>
+        <span>{next.address}</span>
+      </p>
+      <button
+        type="button"
+        className="button button-secondary"
+        disabled={busy}
+        onClick={() =>
+          onApply(
+            relocate
+              ? { action: "relocate", placeId: next.placeId }
+              : { action: "refresh" },
+          )
+        }
+      >
+        {relocate ? "이 가게로 저장 옮기기" : "최신 정보로 바꾸기"}
+      </button>
+    </div>
+  );
+}
 function PlaceCard({
   item,
   onSelect,
   onEdit,
   onDelete,
+  onStoreChange,
+  storeChangeBusy,
 }: {
   item: Restaurant;
   onSelect: (p: Place) => void;
   onEdit: () => void;
   onDelete: () => void;
+  onStoreChange: (change: StoreChangeRequest) => void;
+  storeChangeBusy: boolean;
 }) {
   // 가게 정보는 저장할 때 남긴 값이다. 공공데이터 전환 전 Google 행은 정보가 없다.
   const place = item.place;
@@ -39,6 +83,11 @@ function PlaceCard({
       {item.storeMissing && (
         <p className="store-missing">{STORE_MISSING_NOTICE}</p>
       )}
+      <StoreChangeNotice
+        item={item}
+        busy={storeChangeBusy}
+        onApply={onStoreChange}
+      />
       <div className="category-chips">
         {item.categories.map((c) => (
           <span className="catalog-tag" key={c.id}>
@@ -128,6 +177,23 @@ export function SavedRestaurants({
         queryKey: personalQueryKeys.categories(ownerId),
       });
     },
+    retry: false,
+  });
+  const storeChange = useMutation({
+    mutationFn: (input: { item: Restaurant; change: StoreChangeRequest }) =>
+      api.applyStoreChange(input.item, input.change),
+    onSuccess: (_, { change }) => {
+      setNotice(
+        change.action === "relocate"
+          ? "저장을 옮긴 가게로 바꿨어요. 카테고리는 그대로예요."
+          : "최신 가게 정보로 바꿨어요.",
+      );
+      setSelected(null);
+      void client.invalidateQueries({
+        queryKey: personalQueryKeys.catalog(ownerId),
+      });
+    },
+    onError: (error) => setNotice(error.message),
     retry: false,
   });
   function toggle(id: string, kind: "FOOD" | "PURPOSE" | "DISH") {
@@ -274,6 +340,8 @@ export function SavedRestaurants({
               key={item.id + item.updatedAt}
               item={item}
               onSelect={select}
+              onStoreChange={(change) => storeChange.mutate({ item, change })}
+              storeChangeBusy={storeChange.isPending}
               onEdit={() => {
                 mutation.reset();
                 setIds(item.categories.map((c) => c.id));
