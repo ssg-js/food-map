@@ -176,4 +176,23 @@ test("내 맛집 탭에서 카테고리로 거르면 저장한 맛집이 목록�
   await expect(
     filter.getByRole("button", { name: purpose, exact: true }),
   ).toHaveAttribute("aria-pressed", "false");
+
+  // 가게 이름이나 카테고리 이름으로 찾는다. 입력 중에는 요청하지 않고 제출할 때만 찾는다.
+  const search = page.getByRole("search", { name: "내 맛집 검색" });
+  const input = search.getByLabel("가게·카테고리 이름으로 찾기");
+  await input.fill("돈카츠 성수");
+  await search.getByRole("button", { name: "찾기", exact: true }).click();
+  await expect(row).toBeVisible();
+  await expect(page.locator(".saved-row")).toHaveCount(1);
+  await input.fill(purpose);
+  await search.getByRole("button", { name: "찾기", exact: true }).click();
+  await expect(row).toBeVisible();
+  await input.fill("없는가게이름-xyz");
+  await search.getByRole("button", { name: "찾기", exact: true }).click();
+  await expect(page.getByText("조건에 맞는 맛집이 없어요")).toBeVisible();
+  await search
+    .getByRole("button", { name: "‘없는가게이름-xyz’ 검색 지우기" })
+    .click();
+  await expect(input).toHaveValue("");
+  await expect(row).toBeVisible();
 });

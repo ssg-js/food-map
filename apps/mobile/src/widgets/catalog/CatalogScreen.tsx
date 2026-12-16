@@ -221,9 +221,9 @@ export function CatalogScreen({ mode }: { mode: "saved" | "categories" }) {
         <OperatorAccess />
         {mode === "saved" && (
           <View style={{ gap: 8 }}>
-            <Text>내 카테고리 이름으로 찾기</Text>
+            <Text>가게·카테고리 이름으로 찾기</Text>
             <TextInput
-              accessibilityLabel="내 카테고리 이름으로 찾기"
+              accessibilityLabel="가게·카테고리 이름으로 찾기"
               value={q}
               onChangeText={setQ}
               maxLength={100}

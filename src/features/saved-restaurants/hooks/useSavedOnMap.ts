@@ -36,18 +36,32 @@ export function toggleFilter(
   };
 }
 
+/** 검색어 최대 길이. 서버(listCatalog)도 같은 길이로 자른다. */
+export const SAVED_SEARCH_MAX_LENGTH = 100;
+
+/** 내 맛집 검색어를 정리한다. 공백만 있으면 검색하지 않는다. */
+export function normalizeSavedSearch(input: string): string {
+  return input.trim().slice(0, SAVED_SEARCH_MAX_LENGTH);
+}
+
 export function activeFilterCount(filters: SavedFilters): number {
   return filters.purpose.length + filters.food.length + filters.dish.length;
 }
 
 /**
  * 지도 화면의 "내 맛집" 탭 상태.
- * 카테고리 필터로 저장한 맛집 한 페이지(12곳)를 불러온다. 가게 정보와 좌표는 저장된 값을 쓴다.
+ * 카테고리 필터와 검색어(가게·카테고리 이름)로 저장한 맛집 한 페이지(12곳)를 불러온다. 가게 정보와 좌표는 저장된 값을 쓴다.
  */
 export function useSavedOnMap(ownerId: string, enabled: boolean) {
   const [filters, setFilters] = useState<SavedFilters>(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
-  const query: CatalogFilters = { ...filters, page };
+  /** 제출한 검색어. 입력 중인 글자는 화면이 들고 있고, 제출할 때만 요청한다. */
+  const [search, setSearch] = useState("");
+  const query: CatalogFilters = {
+    ...filters,
+    page,
+    ...(search ? { q: search } : {}),
+  };
   const list = useQuery({
     queryKey: personalQueryKeys.catalogList(ownerId, query),
     queryFn: () => api.list(query),
@@ -87,6 +101,11 @@ export function useSavedOnMap(ownerId: string, enabled: boolean) {
     },
     clear() {
       setFilters(EMPTY_FILTERS);
+      setPage(1);
+    },
+    search,
+    submitSearch(input: string) {
+      setSearch(normalizeSavedSearch(input));
       setPage(1);
     },
     activeCount: activeFilterCount(filters),

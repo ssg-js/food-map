@@ -166,7 +166,7 @@ export function SavedRestaurants({
             setSelected(null);
           }}
         >
-          <label htmlFor="saved-query">내 카테고리 이름으로 찾기</label>
+          <label htmlFor="saved-query">가게·카테고리 이름으로 찾기</label>
           <div className="input-row">
             <input
               id="saved-query"
