@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   createCatalogApi,
@@ -14,6 +14,7 @@ const api = createCatalogApi();
 /** 지도 필터에 쓰는 카테고리 그룹. 키는 목록 API의 쿼리 이름과 같다. */
 export type FilterGroup = "purpose" | "food" | "dish";
 export type SavedFilters = Record<FilterGroup, string[]>;
+const CATEGORY_STALE_TIME_MS = 5 * 60_000;
 const EMPTY_FILTERS: SavedFilters = { purpose: [], food: [], dish: [] };
 
 export interface SavedPlace {
@@ -54,12 +55,28 @@ export function useSavedOnMap(ownerId: string, enabled: boolean) {
     retry: false,
     placeholderData: (previous) => previous,
   });
-  const items = list.data?.items ?? [];
+  // 필터 칩에 쓸 카테고리. 장소 카드와 같은 query key라 캐시를 함께 쓰고, 탭을 열 때만 불러온다.
+  const categories = useQuery({
+    queryKey: personalQueryKeys.categories(ownerId),
+    queryFn: api.categories,
+    enabled,
+    retry: false,
+    staleTime: CATEGORY_STALE_TIME_MS,
+  });
   // 가게 정보는 저장할 때 DB에 남겨 두었으므로 외부 API를 부르지 않는다.
-  const saved: SavedPlace[] = items.map((restaurant) => ({
-    restaurant,
-    place: restaurant.place,
-  }));
+  // 지도는 핀 배열이 바뀔 때 카메라를 맞추므로, 응답이 같으면 같은 배열을 유지한다.
+  const saved: SavedPlace[] = useMemo(
+    () =>
+      (list.data?.items ?? []).map((restaurant) => ({
+        restaurant,
+        place: restaurant.place,
+      })),
+    [list.data],
+  );
+  const places = useMemo(
+    () => saved.flatMap((s) => (s.place?.location ? [s.place] : [])),
+    [saved],
+  );
   const total = list.data?.total ?? 0;
   const pageSize = list.data?.pageSize ?? 12;
   return {
@@ -73,10 +90,11 @@ export function useSavedOnMap(ownerId: string, enabled: boolean) {
       setPage(1);
     },
     activeCount: activeFilterCount(filters),
+    categories: categories.data,
     list,
     saved,
     /** 지도에 핀으로 표시할 수 있는 장소(좌표가 있는 저장 가게) */
-    places: saved.flatMap((s) => (s.place?.location ? [s.place] : [])),
+    places,
     total,
     page,
     pageCount: Math.max(1, Math.ceil(total / pageSize)),

@@ -23,16 +23,14 @@ const GROUPS: readonly {
  */
 export function SavedOnMapPanel({
   saved,
-  categories,
   onSelect,
   onHover,
 }: {
   saved: SavedOnMap;
-  categories: Category[] | undefined;
   onSelect: (place: Place) => void;
   onHover: (placeId: string | null) => void;
 }) {
-  const { list } = saved;
+  const { list, categories } = saved;
   return (
     <div className="saved-on-map">
       <section aria-label="카테고리로 거르기" className="saved-filters">
