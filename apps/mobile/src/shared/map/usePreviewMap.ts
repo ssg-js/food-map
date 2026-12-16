@@ -16,7 +16,9 @@ export function usePreviewMap(
     forPlaceId?: string;
   } | null>(null);
   const [centerRevision, setCenterRevision] = useState(0);
-  const { requestPosition, locating, message } = useCurrentLocation();
+  const restored = useRef<() => void>(() => {});
+  const { requestPosition, locating, message, blocked, openSettings } =
+    useCurrentLocation(() => restored.current());
   const started = useRef(false);
   const initialPlaceId = useRef(place?.placeId);
   const locate = useCallback(async () => {
@@ -26,6 +28,9 @@ export function usePreviewMap(
       setCenterRevision((v) => v + 1);
     }
   }, [requestPosition, place?.placeId]);
+  useEffect(() => {
+    restored.current = () => void locate();
+  }, [locate]);
   useEffect(() => {
     let active = true;
     const timer = setTimeout(() => {
@@ -85,5 +90,5 @@ export function usePreviewMap(
     },
     [points, onSelect],
   );
-  return { state, receive, locate, locating, message };
+  return { state, receive, locate, locating, message, blocked, openSettings };
 }

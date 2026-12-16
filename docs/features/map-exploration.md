@@ -40,4 +40,4 @@
 - Kakao/Naver SDK 어댑터 추가 시 `IMapProvider` 구현체만 교체.
 - 맛집 상세 페이지 이동 시 선택 id 기반 라우팅으로 확장.
 - 맛집 상세 페이지 및 마커 클러스터링.
-- 위치 권한 재요청 UX 개선.
+- 2026-12-17: 위치 권한 재요청 UX를 개선했다(`docs/features/location-permission.md`).

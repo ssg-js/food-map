@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LocationBlockedNotice } from "./LocationBlockedNotice";
 import { View, Text, Pressable } from "react-native";
 import type { RegistrationController } from "@food-map/registration";
 import { useSearchMap } from "./useSearchMap";
@@ -11,6 +12,7 @@ export function SearchMap({
   height: number;
 }) {
   const map = useSearchMap(flow),
+    [showHelp, setShowHelp] = useState(false),
     [error, setError] = useState("");
   return (
     <View
@@ -53,6 +55,7 @@ export function SearchMap({
         accessibilityLabel="현재 위치 표시"
         disabled={map.locating}
         onPress={() => {
+          setShowHelp(true);
           void map.locate();
         }}
         style={{
@@ -66,7 +69,9 @@ export function SearchMap({
       >
         <Text>{map.locating ? "위치 확인 중" : "현재 위치 표시"}</Text>
       </Pressable>
-      {error || (map.message && !flow.submittedQuery) ? (
+      {!error && map.blocked && showHelp && !flow.submittedQuery ? (
+        <LocationBlockedNotice bottom={50} onOpenSettings={map.openSettings} />
+      ) : error || (map.message && !flow.submittedQuery) ? (
         <Text
           style={{
             position: "absolute",

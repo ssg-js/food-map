@@ -56,6 +56,67 @@ test("permission denial keeps fallback map and retry available", async ({
     page.getByRole("button", { name: "현재 위치 표시", exact: true }),
   ).toBeEnabled();
 });
+test("blocked location shows how to allow it, and finds the location as soon as the browser grants it", async ({
+  page,
+}) => {
+  // 브라우저 권한 상태와 위치 응답을 테스트가 바꿀 수 있게 한다(Permissions API의 change 이벤트 포함).
+  await page.addInitScript(() => {
+    const status = new EventTarget() as EventTarget & { state: string };
+    status.state = "denied";
+    const control = { status, allowed: false };
+    (window as unknown as { __location: typeof control }).__location = control;
+    Object.defineProperty(navigator, "permissions", {
+      value: { query: async () => status },
+    });
+    navigator.geolocation.getCurrentPosition = (ok, fail) => {
+      if (control.allowed)
+        ok({
+          coords: { latitude: 35.1796, longitude: 129.0756, accuracy: 15 },
+          timestamp: Date.now(),
+        } as GeolocationPosition);
+      else
+        fail?.({
+          code: 1,
+          message: "denied",
+          PERMISSION_DENIED: 1,
+          POSITION_UNAVAILABLE: 2,
+          TIMEOUT: 3,
+        });
+    };
+  });
+  await login(page);
+  await page.goto("/map");
+  const help = page.getByRole("group", { name: "위치 권한 안내" });
+  // 자동 요청이 막히면 지도를 가리지 않고 한 줄 안내와 "허용 방법"만 보여준다
+  await expect(help).toHaveCount(0);
+  await page.getByRole("button", { name: "허용 방법", exact: true }).click();
+  await expect(help).toBeVisible();
+  await expect(help.getByText(/사이트 정보\(자물쇠\) 아이콘/)).toBeVisible();
+  // 다시 시도해도 막혀 있으면 안내가 그대로다
+  await help.getByRole("button", { name: "다시 시도" }).click();
+  await expect(help).toBeVisible();
+  await expect(page.getByTestId("current-location-marker")).toHaveCount(0);
+
+  // 사용자가 브라우저 설정에서 허용하면 버튼을 누르지 않아도 현재 위치를 찾는다
+  await page.evaluate(() => {
+    const control = (
+      window as unknown as {
+        __location: {
+          status: EventTarget & { state: string };
+          allowed: boolean;
+        };
+      }
+    ).__location;
+    control.allowed = true;
+    control.status.state = "granted";
+    control.status.dispatchEvent(new Event("change"));
+  });
+  await expect(help).toHaveCount(0);
+  await expect(
+    page.getByRole("region", { name: "현재 위치 지도", exact: true }),
+  ).toHaveAttribute("data-latitude", "35.1796");
+  await expect(page.getByTestId("current-location-marker")).toBeVisible();
+});
 test("late automatic location response cannot replace selected restaurant", async ({
   page,
 }) => {
