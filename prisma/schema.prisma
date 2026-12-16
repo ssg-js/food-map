@@ -94,6 +94,7 @@ model User {
   accounts        Account[]
   restaurants     Restaurant[]
   categories      Category[]
+  adminPasskeys   AdminPasskey[]
 }
 
 model Session {
@@ -106,6 +107,31 @@ model Session {
   userAgent String?
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// 운영자가 이 로그인에서 어드민 기기(패스키)로 마지막으로 확인한 시각. 10분 동안 어드민을 쓸 수 있다.
+  adminVerifiedAt       DateTime?
+  /// 진행 중인 WebAuthn 챌린지(한 번만 쓰고 지운다)
+  webauthnChallenge     String?
+  webauthnChallengeType String?
+  webauthnChallengeAt   DateTime?
+
+  @@index([userId])
+}
+
+/// 운영자 2단계 확인용 어드민 기기(패스키). 공개키만 저장한다. docs/features/admin-passkey.md
+model AdminPasskey {
+  /// WebAuthn credential ID(base64url)
+  id         String    @id
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  publicKey  Bytes
+  counter    Int
+  transports String?
+  /// singleDevice(이 기기에만) | multiDevice(계정으로 동기화)
+  deviceType String
+  backedUp   Boolean
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
 
   @@index([userId])
 }
