@@ -34,7 +34,7 @@ test("anonymous data and search denied; public signup and legacy admin key disab
   expect(
     (
       await request.post("/api/admin/session", {
-        data: { key: "product-test-only-access-key-0123456789" },
+        data: { key: "legacy-admin-key-is-no-longer-accepted" },
       })
     ).status(),
   ).toBe(410);

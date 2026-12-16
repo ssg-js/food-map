@@ -95,6 +95,8 @@ Monitoring 조회는 최대 20페이지×15초로 긴 요청이 될 수 있다. 
 - `src/shared/lib/api-error.ts`는 구형 `src/features/place-registration/api/*`에서 수입한다. 해당 API들은 구형 등록 hooks로 연결되지만 현재 공유 registration 컨트롤러와 별개다. 프론트 담당의 entry reachability 검토와 함께 제거 여부를 정해야 한다. 이름만 보고 전체 삭제하지 않았다.
 - 중복 privateHeaders 정의는 이번 수정에서 `private-response.ts`로 모으고 기존 import 경로는 재수출하여 계약을 유지했다. 실제 중복 동작과 불필요한 대규모 리팩터링을 동시에 피했다.
 
+2026-12-17 후속: 위 `requireOperator`, `apiError`, 이전 관리자 키/쿠키 함수와 `api-error.ts`를 지웠다. `sameOrigin`은 `src/shared/lib/same-origin.ts`로 옮겼다.
+
 코드 삭제를 자동으로 대량 수행하지 않았으며, 현재 기능·테스트를 통과한 독립 수정 후 구형 묶음을 작은 단위로 정리하는 것을 PM 후속으로 남긴다.
 
 ## 검증 기록

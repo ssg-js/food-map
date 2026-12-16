@@ -19,7 +19,6 @@
 | 위치 | 역할 |
 |---|---|
 | `src/shared/lib/admin-access.ts` | `isAdmin`, `requireAdminPage`(운영자가 아니면 `notFound()`), `adminNotFound`(API 404 응답) |
-| `src/shared/lib/operator-access.ts` | Route Handler용 `requireOperator`(같은 규칙) |
 | `src/app/admin/layout.tsx` | `/admin` 아래 전체 차단 |
 | `src/app/admin/page.tsx`, `src/app/admin/api-usage/page.tsx` | 화면별 차단 |
 | `src/app/api/admin/usage/route.ts` | 운영자가 아니면 404 |

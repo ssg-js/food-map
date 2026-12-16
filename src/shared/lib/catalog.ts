@@ -93,20 +93,6 @@ export function flattenRestaurant(
     categories: row.categories.map((r) => r.category),
   };
 }
-export function apiError(error: unknown) {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === "P2002"
-  )
-    return privateJson(
-      { message: "같은 분류에 이미 있는 카테고리 이름이에요." },
-      { status: 409 },
-    );
-  return privateJson(
-    { message: "요청을 처리하지 못했어요. 잠시 후 다시 시도해주세요." },
-    { status: 500 },
-  );
-}
 export async function listCatalog(url: URL, ownerId: string) {
   const page = Number(url.searchParams.get("page") || 1),
     pageSize = 12;

@@ -1,5 +1,7 @@
 # 검색 한도와 관리자
 
+> 이력 문서. Google 검색 예산·관리자 키(`ADMIN_ACCESS_KEY`) 방식은 없어졌다. 현재 기준은 `docs/features/api-usage-limits.md`, `docs/features/admin-access.md`, `docs/features/admin-passkey.md`.
+
 서버 DB에서 Google 호출 전에 예약한다. 월 4500회·일100회 상한, 미국 태평양 시간 기준. 실패도 차감하며 DB 오류와 월 설정 누락은 차단한다.
 
 음식 종류·방문 목적 구분과 기존 카테고리 보존을 지원한다. /admin/api-usage에서 관리자 키로 로그인해 내부 사용량을 조회한다. ADMIN_ACCESS_KEY는 32자 이상 서버 환경변수다.

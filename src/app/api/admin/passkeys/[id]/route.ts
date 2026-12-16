@@ -1,4 +1,4 @@
-import { sameOrigin } from "@/shared/lib/admin-auth";
+import { sameOrigin } from "@/shared/lib/same-origin";
 import { adminNotFound, operatorSession } from "@/shared/lib/admin-access";
 import { deletePasskey, passkeyFailure } from "@/shared/lib/admin-passkey";
 import { privateJson } from "@/shared/lib/private-response";
