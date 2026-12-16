@@ -1,11 +1,16 @@
 "use client";
+import { useState } from "react";
 import {
   PLACE_DATA_CREDIT,
   STORE_MISSING_NOTICE,
   type Category,
   type Place,
 } from "@food-map/registration";
-import type { FilterGroup, SavedOnMap } from "../hooks/useSavedOnMap";
+import {
+  SAVED_SEARCH_MAX_LENGTH,
+  type FilterGroup,
+  type SavedOnMap,
+} from "../hooks/useSavedOnMap";
 
 const GROUPS: readonly {
   group: FilterGroup;
@@ -31,8 +36,45 @@ export function SavedOnMapPanel({
   onHover: (placeId: string | null) => void;
 }) {
   const { list, categories } = saved;
+  const [draft, setDraft] = useState(saved.search);
+  const narrowed = saved.activeCount > 0 || saved.search !== "";
   return (
     <div className="saved-on-map">
+      <form
+        role="search"
+        aria-label="내 맛집 검색"
+        className="saved-search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          saved.submitSearch(draft);
+        }}
+      >
+        <label htmlFor="saved-on-map-query">가게·카테고리 이름으로 찾기</label>
+        <div className="input-row">
+          <input
+            id="saved-on-map-query"
+            className="catalog-input"
+            type="search"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={SAVED_SEARCH_MAX_LENGTH}
+            placeholder="예: 돈카츠, 데이트"
+          />
+          <button className="button button-primary">찾기</button>
+        </div>
+        {saved.search && (
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              setDraft("");
+              saved.submitSearch("");
+            }}
+          >
+            ‘{saved.search}’ 검색 지우기
+          </button>
+        )}
+      </form>
       <section aria-label="카테고리로 거르기" className="saved-filters">
         {GROUPS.map(({ group, kind, title }) => {
           const items = categories?.filter((c) => c.kind === kind) ?? [];
@@ -102,10 +144,10 @@ export function SavedOnMapPanel({
           </div>
           {saved.total === 0 ? (
             <div className="empty-state compact" role="status">
-              {saved.activeCount ? (
+              {narrowed ? (
                 <>
                   <h3>조건에 맞는 맛집이 없어요</h3>
-                  <p>필터를 줄이거나 다른 카테고리를 골라보세요.</p>
+                  <p>검색어나 필터를 줄이거나 다른 카테고리를 골라보세요.</p>
                 </>
               ) : (
                 <>

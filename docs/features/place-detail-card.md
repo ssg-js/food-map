@@ -46,5 +46,5 @@
 # Retrospective
 
 - 내 맛집은 페이지마다 장소 12곳의 정보를 조회한다. 저장 맛집이 많아지면 좌표 캐시(정책 허용 범위)나 지도 범위 필터를 검토한다.
-- 내 맛집 탭에 이름 검색은 아직 없다(목록 화면에는 있음).
-- 쓰지 않게 된 `.registration-steps`, `.category-section`, `.selected-summary` 스타일이 남아 있다.
+- 2026-12-17: 내 맛집 탭에 가게·카테고리 이름 검색을 추가했다(`docs/features/saved-restaurant-search.md`).
+- 2026-12-17: 쓰지 않게 된 `.registration-steps`, `.category-section`, `.selected-summary` 스타일을 지웠다.

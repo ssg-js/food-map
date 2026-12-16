@@ -93,6 +93,22 @@ export function flattenRestaurant(
     categories: row.categories.map((r) => r.category),
   };
 }
+/** 저장한 맛집 이름 검색: 가게 이름 또는 내 카테고리 이름에 검색어가 들어 있으면 찾는다. */
+export function savedSearchWhere(q: string): Prisma.RestaurantWhereInput {
+  const contains = { contains: q, mode: "insensitive" as const };
+  return {
+    OR: [
+      { name: contains },
+      {
+        categories: {
+          some: {
+            category: { name: contains, kind: { not: "UNCLASSIFIED" } },
+          },
+        },
+      },
+    ],
+  };
+}
 export async function listCatalog(url: URL, ownerId: string) {
   const page = Number(url.searchParams.get("page") || 1),
     pageSize = 12;
@@ -120,20 +136,7 @@ export async function listCatalog(url: URL, ownerId: string) {
             some: { categoryId: { in: f.ids }, category: { kind: f.kind } },
           },
         })),
-      ...(q
-        ? [
-            {
-              categories: {
-                some: {
-                  category: {
-                    name: { contains: q, mode: "insensitive" as const },
-                    kind: { not: "UNCLASSIFIED" as const },
-                  },
-                },
-              },
-            },
-          ]
-        : []),
+      ...(q ? [savedSearchWhere(q)] : []),
     ],
   };
   const [rows, total] = await prisma.$transaction([

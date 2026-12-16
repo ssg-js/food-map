@@ -1450,6 +1450,24 @@ button:disabled[aria-pressed="true"] {
   gap: 8px;
   margin-top: 12px;
 }
+.saved-search {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.saved-search label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.saved-search .catalog-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.saved-search .text-button {
+  align-self: flex-start;
+}
 .saved-filters {
   margin-bottom: 12px;
 }
