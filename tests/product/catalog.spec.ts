@@ -533,10 +533,14 @@ test("one-time private account setup preserves explicitly adopted legacy data", 
         })
       ).status(),
     ).toBe(200);
-    const legacy = await (
-      await request.get("/api/restaurants?placeId=legacy-place")
+    // 이전 Google 행은 상가업소번호(placeId) 조회 대상이 아니다. 목록에 읽기 전용 이력으로 남는다.
+    const { items } = await (
+      await request.get("/api/restaurants?page=1")
     ).json();
-    expect(legacy.id).toBe("legacy-restaurant");
+    const legacy = items.find(
+      (item: { id: string }) => item.id === "legacy-restaurant",
+    );
+    expect(legacy).toMatchObject({ legacy: true });
     expect(
       (
         await request.patch("/api/restaurants/legacy-restaurant", {

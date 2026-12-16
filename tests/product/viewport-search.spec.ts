@@ -24,9 +24,10 @@ test("API only returns results inside requested rectangle and rejects missing bo
       `/api/places/search?${new URLSearchParams({ q: "맛집", bounds: JSON.stringify(area) })}`,
     );
     expect(r.status()).toBe(200);
-    expect((await r.json()).map((p: { placeId: string }) => p.placeId)).toEqual(
-      ids,
-    );
+    // 순서는 일치도와 지도 중심 거리로 정해진다. 여기서는 범위 안 결과만 확인한다.
+    expect(
+      (await r.json()).map((p: { placeId: string }) => p.placeId).sort(),
+    ).toEqual([...ids].sort());
   }
 });
 test("search pins, hover focus and explicit search-here preserve camera with no outer scroll", async ({
@@ -52,11 +53,14 @@ test("search pins, hover focus and explicit search-here preserve camera with no 
       .filter({ hasText: "모의 돈카츠 성수점" });
   await expect(pin).toBeVisible();
   expect(queries).toHaveLength(1);
-  await row.hover();
-  await expect(pin).toHaveAttribute("data-highlighted", "true");
-  await expect(pin).toHaveCSS("transform", /1\.2/);
-  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).hover();
-  await expect(pin).toHaveAttribute("data-highlighted", "false");
+  // 터치 기기에는 hover가 없다. 모바일은 아래 focus 강조로 확인한다.
+  if (!info.project.use.hasTouch) {
+    await row.hover();
+    await expect(pin).toHaveAttribute("data-highlighted", "true");
+    await expect(pin).toHaveCSS("transform", /1\.2/);
+    await page.getByLabel("대표 메뉴로 찾기", { exact: true }).hover();
+    await expect(pin).toHaveAttribute("data-highlighted", "false");
+  }
   await row.focus();
   await expect(pin).toHaveAttribute("data-highlighted", "true");
   await page.getByLabel("대표 메뉴로 찾기", { exact: true }).focus();

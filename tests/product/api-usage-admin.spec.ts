@@ -94,7 +94,10 @@ test("사용량이 경고 비율을 넘으면 관리자 API와 화면에 경고�
     });
     expect((await page.request.get("/api/admin/usage")).status()).toBe(404);
     expect((await page.goto("/admin/api-usage"))?.status()).toBe(404);
-    await expect(page).toHaveURL(/\/admin\/api-usage$/);
+    // 로그인하지 않은 사용자는 없는 주소와 똑같이 404 뒤 로그인 화면으로 간다(SessionGuard).
+    await expect(page).toHaveURL(/\/login$/);
+    expect((await page.goto("/no-such-page"))?.status()).toBe(404);
+    await expect(page).toHaveURL(/\/login$/);
   } finally {
     // 다른 제품 테스트가 쓰는 사용량을 원래대로 돌려 놓는다.
     await db.apiUsage.deleteMany({

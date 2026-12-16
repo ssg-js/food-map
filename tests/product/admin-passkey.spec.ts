@@ -92,7 +92,9 @@ test("첫 기기는 복구 키로 등록하고, 확인이 만료되면 등록한
   // 틀린 복구 키로는 등록할 수 없다.
   await page.getByLabel("복구 키").fill("FM-WRONG-KEY");
   await page.getByRole("button", { name: "이 기기 등록" }).click();
-  await expect(page.getByRole("alert")).toContainText("복구 키");
+  await expect(
+    page.getByRole("alert").filter({ hasText: "복구 키" }),
+  ).toBeVisible();
   expect(await db.adminPasskey.count({ where: { userId } })).toBe(0);
 
   // 맞는 복구 키로 첫 기기 등록 → 바로 어드민
