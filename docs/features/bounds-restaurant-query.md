@@ -81,3 +81,4 @@ UI 정책:
 - bounds 변경 요청이 잦아지면 debounce, stale time, 이전 데이터 유지 전략을 조정한다.
 - 카테고리 count query가 무거워지면 집계 전용 endpoint 캐싱을 고려한다.
 - 데이터가 더 늘어나면 marker clustering 또는 viewport 내 최대 결과 수 안내가 필요하다.
+  - 2026-12-17: 한 화면 핀이 30개 이하라 클러스터링은 미루고, 검색 결과가 한도에 닿으면 안내하도록 했다(`docs/features/search-result-limit.md`).

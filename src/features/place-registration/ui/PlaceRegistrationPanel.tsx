@@ -3,6 +3,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import {
   MIN_SEARCH_LENGTH,
   PLACE_DATA_CREDIT,
+  SEARCH_RESULTS_CAPPED_NOTICE,
+  searchResultsCapped,
   type RegistrationController,
 } from "@food-map/registration";
 import { Icon } from "@/shared/ui/icon";
@@ -211,13 +213,17 @@ export function PlaceRegistrationPanel({
                       <>
                         <div className="section-heading">
                           <h2>
-                            검색 결과{" "}
-                            <span>{flow.search.data.length}곳</span>
+                            검색 결과 <span>{flow.search.data.length}곳</span>
                           </h2>
                           <span className="small-muted">
                             장소를 선택해주세요
                           </span>
                         </div>
+                        {searchResultsCapped(flow.search.data.length) && (
+                          <p className="search-capped" role="note">
+                            {SEARCH_RESULTS_CAPPED_NOTICE}
+                          </p>
+                        )}
                         {flow.search.data.length === 0 ? (
                           <div className="empty-state compact" role="status">
                             <Icon name="search" width={28} height={28} />

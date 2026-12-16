@@ -1509,6 +1509,16 @@ button:disabled[aria-pressed="true"] {
   gap: 4px;
   margin-top: 6px;
 }
+/* 검색 결과가 한도(30곳)에 닿았을 때 더 있을 수 있다는 안내 */
+.search-capped {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f2f4f6;
+  color: #4e5968;
+  font-size: 13px;
+  line-height: 1.5;
+}
 /* 위치 권한이 막혔을 때 지도 위 안내. 말줄임 없이 방법을 모두 보여준다. */
 .location-help {
   position: absolute;

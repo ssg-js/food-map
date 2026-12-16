@@ -7,6 +7,9 @@ import {
   viewportKey,
   readMapEvent,
   readMapState,
+  searchResultsCapped,
+  SEARCH_RESULT_LIMIT,
+  SEARCH_RESULTS_CAPPED_NOTICE,
 } from "../../packages/registration/src/index";
 const area = { south: 37.54, west: 127.04, north: 37.55, east: 127.06 };
 test("invalid, empty and inverted latitude bounds are rejected; dateline is supported", () => {
@@ -85,4 +88,13 @@ test("native bridge carries real user location separately and rejects invalid GP
     { latitude: 91, longitude: 0 },
   ])
     assert.equal(readMapState({ ...state, userLocation }), null);
+});
+
+test("검색 결과가 한도에 닿으면 더 있을 수 있다고 안내한다", () => {
+  assert.equal(searchResultsCapped(SEARCH_RESULT_LIMIT - 1), false);
+  assert.equal(searchResultsCapped(SEARCH_RESULT_LIMIT), true);
+  assert.match(
+    SEARCH_RESULTS_CAPPED_NOTICE,
+    new RegExp(`${SEARCH_RESULT_LIMIT}곳`),
+  );
 });
