@@ -41,7 +41,6 @@ export function RegistrationWorkspace({
         savedContent={
           <SavedOnMapPanel
             saved={saved}
-            categories={flow.categories.data}
             onSelect={flow.selectPlace}
             onHover={flow.setHoveredId}
           />

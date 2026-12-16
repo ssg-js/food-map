@@ -717,7 +717,8 @@ button:disabled[aria-pressed="true"] {
     border-radius: 4px;
     margin: 0 auto 20px;
   }
-  .eyebrow {
+  /* 좁은 화면에서는 패널 소개 문구만 숨긴다. 장소 카드의 저장 상태 표시는 남긴다. */
+  .panel-heading .eyebrow {
     display: none;
   }
   .panel-heading h1 {

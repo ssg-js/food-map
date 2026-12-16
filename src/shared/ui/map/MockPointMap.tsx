@@ -6,6 +6,7 @@ import {
   wrapLongitude,
 } from "@food-map/registration";
 import type { PointProps } from "./PointMap";
+import { fitCamera } from "./fit-points";
 export function MockPointMap(props: PointProps) {
   const { onViewportChange } = props;
   const element = useRef<HTMLDivElement>(null),
@@ -46,6 +47,25 @@ export function MockPointMap(props: PointProps) {
   useEffect(() => {
     onViewportChange?.(bounds);
   }, [bounds, onViewportChange]);
+  // 네이버 지도와 같이, 핀 구성이 바뀔 때만 모든 핀이 보이도록 카메라를 맞춘다.
+  // 렌더 중 이전 값과 비교해 조정한다(effect에서 setState하지 않는다). 지도 크기가 처음 측정될 때도 다시 맞춘다.
+  const { fitToPoints, points } = props;
+  const [fitted, setFitted] = useState<{
+    points: PointProps["points"];
+    width: number;
+    height: number;
+  } | null>(null);
+  if (
+    fitToPoints &&
+    points?.length &&
+    (fitted?.points !== points ||
+      fitted.width !== size.width ||
+      fitted.height !== size.height)
+  ) {
+    setFitted({ points, width: size.width, height: size.height });
+    const next = fitCamera(points, size.width, size.height);
+    if (next) setCamera(next);
+  }
   const width = (bounds.east - bounds.west + 360) % 360 || 360;
   const presets = [
     { name: "성수", latitude: 37.5455, longitude: 127.0543 },

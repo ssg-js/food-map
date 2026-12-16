@@ -28,10 +28,11 @@
 | `packages/registration/src/use-registration.ts` | `savedRestaurant`(저장 상태), `editing`, `startEditing`, `cancelEditing`, `clearSelection`. 저장 후 상태 갱신과 `expectedUpdatedAt` |
 | `src/features/place-registration/ui/PlaceRegistrationPanel.tsx` | 패널 머리, 탭, 카드/탭 내용 전환, 장소 찾기 내용 |
 | `src/features/place-registration/ui/PlaceDetailCard.tsx` | 장소 카드 |
-| `src/features/saved-restaurants/hooks/useSavedOnMap.ts` | 내 맛집 필터·페이지·장소 정보 조회, `toggleFilter` |
+| `src/features/saved-restaurants/hooks/useSavedOnMap.ts` | 내 맛집 필터·페이지·장소 정보·필터용 카테고리 조회, `toggleFilter` |
 | `src/features/saved-restaurants/ui/SavedOnMapPanel.tsx` | 필터 칩, 목록, 페이지 이동 |
 | `src/widgets/registration/ui/RegistrationWorkspace.tsx` | 탭 상태, 두 기능과 지도 조합(핀 목록, 강조, 지도 맞춤) |
 | `src/shared/ui/map/SelectedPlaceMap.tsx` | `fitPoints` |
+| `src/shared/ui/map/fit-points.ts` | 모의 지도의 핀 맞춤 카메라 계산(`fitCamera`) |
 | `src/app/globals.css` | 탭·카드·내 맛집 스타일 |
 
 앱(`apps/mobile`)은 공용 흐름의 저장 상태 로직만 함께 바뀌었고 화면은 기존과 같다. 앱 화면의 탭·카드는 후속 작업이다.

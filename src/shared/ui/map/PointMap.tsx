@@ -108,7 +108,6 @@ function LivePointMap({
     for (const m of map.getMarkers())
       if (!ids.has(m.id)) map.removeMarker(m.id);
     for (const marker of markers) map.updateMarker(marker);
-    if (fitToPoints && points?.length) map.fitPoints(points);
     map.highlightMarker(activeId || null);
   }, [
     ready,
@@ -118,9 +117,14 @@ function LivePointMap({
     title,
     latitude,
     longitude,
-    fitToPoints,
     activeId,
   ]);
+  // 핀 목록이 바뀔 때만 카메라를 맞춘다. hover·선택 강조로 다시 맞추면 사용자가 옮긴 지도가 되돌아간다.
+  // points는 호출하는 쪽에서 useMemo로 고정한다(SelectedPlaceMap, useSavedOnMap).
+  useEffect(() => {
+    if (ready && fitToPoints && points?.length)
+      provider.current?.fitPoints(points);
+  }, [ready, fitToPoints, points]);
   useEffect(() => {
     const map = provider.current;
     if (!ready || !map || !onViewportChange) return;
