@@ -1,7 +1,8 @@
 import { prisma } from "@/shared/lib/prisma";
 import {
   adminNotFound,
-  isAdmin,
+  adminVerifyRequired,
+  operatorSession,
   privateHeaders,
 } from "@/shared/lib/admin-access";
 import { externalMode } from "@/shared/lib/public-data/provider";
@@ -14,8 +15,10 @@ import {
 const TOTAL = "ALL";
 const FAILED_SUFFIX = "_FAILED";
 
-export async function GET() {
-  if (!(await isAdmin())) return adminNotFound();
+export async function GET(request: Request) {
+  const operator = await operatorSession(request.headers);
+  if (!operator) return adminNotFound();
+  if (!operator.verified) return adminVerifyRequired();
   try {
     const [clock] = await prisma.$queryRaw<
       { month: string; day: string }[]
