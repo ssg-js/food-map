@@ -65,7 +65,7 @@ npm run db:deploy # 저장소에 이미 기록된 migration만 적용
 
 Prisma CLI는 개발/빌드 도구 의존성으로 분리했다. migration·client 생성 단계에는 devDependencies를 설치한 빌드/관리 환경이 필요하다. `@prisma/client`의 optional peer 때문에 npm에서 devOptional CLI 경로가 남을 수 있다. `--omit=dev`만으로 도구 취약점이 사라진다고 가정하지 말고 실제 배포 artifact를 확인한다.
 
-이 명령은 실제 DB를 변경하므로 승인된 배포 절차에서만 실행한다. 이번 감사에서는 운영 DB에 실행하지 않았다. 연결 풀 URL과 migration용 직접 연결 URL이 다르면, 운영 환경에서 일시적으로 `DATABASE_URL`을 승인된 직접 연결로 주입하여 migration을 실행한다. credential을 명령 인수나 로그에 복사하지 않는다.
+2026-12-18부터 Vercel production 배포는 빌드가 성공한 뒤 `db:deploy`를 자동으로 실행한다(§6, `docs/adr/2026-12-18-migrate-on-production-deploy.md`). 그래서 운영 DB 변경은 **마이그레이션 파일이 들어간 PR을 main에 병합하는 순간** 적용된다. 마이그레이션 PR은 SQL을 직접 읽고 검토한 뒤 병합하고, 데이터를 지우거나 바꾸는 SQL(`DROP`, 타입 변경, `NOT NULL` 추가)은 병합 전에 백업을 확인한다. 직접 실행은 자동 적용이 실패했을 때의 복구용으로만 쓴다. 연결 풀 URL과 migration용 직접 연결 URL이 다르면, 운영 환경에서 일시적으로 `DATABASE_URL`을 승인된 직접 연결로 주입하여 migration을 실행한다. credential을 명령 인수나 로그에 복사하지 않는다.
 
 가게 인덱스(공공데이터 CSV)는 `npm run stores:import`로 적재한다. 기본은 로컬 DB만 허용하고, 운영 DB는 승인된 절차에서 `--allow-remote`로 실행한다. 분기마다 시도 전체 CSV로 다시 적재한다. 절차와 주의는 `docs/features/store-index.md`.
 
@@ -80,8 +80,8 @@ Vercel을 선택하면 저장소 루트가 Next 프로젝트여야 하며 Node 2
 2026-12-17 결정: 운영 호스팅은 **Vercel**, DB는 **Neon(Singapore)**. Neon은 Vercel Storage로 연결하고 Managed Better Auth·Realtime은 끈다(인증은 앱의 Better Auth와 우리 테이블을 쓴다).
 
 - `vercel.json`이 빌드 명령(`npm run build:vercel`)과 함수 지역(`sin1`, DB와 같은 싱가포르)을 정한다. 대시보드 설정보다 이 파일이 우선한다.
-- `scripts/vercel-build.mjs`: production은 `build:production`(운영 설정 검사 → Prisma client 생성 → Next 빌드), preview는 검사 없이 Prisma client 생성과 Next 빌드만 한다. preview에 운영 비밀값·운영 DB를 넣지 않는다.
-- Neon 연결이 넣어주는 연결 풀 주소를 `DATABASE_URL`로 쓴다. 마이그레이션은 연결 풀이 아닌 직접 연결 주소로, 배포와 분리해 운영자가 실행한다(§5). 연결 풀에서 `prepared statement ... already exists` 오류가 나면 `pgbouncer=true`를 붙인다(`docs/troubleshooting/2026-12-17-local-prisma-dev-prepared-statement.md`). API는 Node 런타임이며 정적 export 전용 호스팅으로 배포할 수 없다. DB는 같은 지역의 관리형 PostgreSQL과 적절한 연결 풀을 권장한다. migration은 배포마다 여러 서버가 동시에 임의 실행하지 않게 별도 승인 단계에서 실행한다.
+- `scripts/vercel-build.mjs`: production은 `build:production`(운영 설정 검사 → Prisma client 생성 → Next 빌드) 뒤에 `db:deploy`(운영 DB 마이그레이션)를 실행한다. 빌드가 실패하면 DB를 건드리지 않고, 마이그레이션이 실패하면 배포가 운영으로 승격되지 않는다. 적용 기록에 없는 파일만 실행하므로 스키마 변경이 없는 배포는 DB를 바꾸지 않는다. preview는 검사 없이 Prisma client 생성과 Next 빌드만 한다. preview에 운영 비밀값·운영 DB를 넣지 않는다.
+- Neon 연결이 넣어주는 연결 풀 주소를 `DATABASE_URL`로 쓴다. 마이그레이션은 연결 풀이 아닌 직접 연결 주소(`DATABASE_URL_UNPOOLED`, 없으면 `POSTGRES_URL_NON_POOLING`)로 실행한다. 연결 풀에서 `prepared statement ... already exists` 오류가 나면 `pgbouncer=true`를 붙인다(`docs/troubleshooting/2026-12-17-local-prisma-dev-prepared-statement.md`). API는 Node 런타임이며 정적 export 전용 호스팅으로 배포할 수 없다. DB는 같은 지역의 관리형 PostgreSQL과 적절한 연결 풀을 권장한다. 마이그레이션은 서버 시작 때가 아니라 빌드 단계에서 한 번만 실행하므로 여러 함수 인스턴스가 동시에 실행하지 않는다. 동시에 두 배포가 빌드되어도 Prisma의 advisory lock이 한쪽을 기다리게 한다.
 
 직접 관리하는 Node 서버에서는 전용 비특권 사용자로 `npm run start:production`을 실행하고 프로세스 관리자가 재시작·로그 순환을 관리한다. 공개 HTTPS 역방향 프록시 뒤에 두고 내부 포트만 연결한다. 프록시는 허용 도메인만 수락하고 외부에서 받은 forwarding 헤더를 제거·재작성한다. Host 헤더가 실제 외부 서비스 origin과 맞아야 CSRF 검사가 동작한다.
 
