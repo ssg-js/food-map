@@ -52,7 +52,7 @@ npm run mobile:export:production # 앱 설정 검사 → iOS/Android 번들 생�
 
 이 CLI는 비밀값 대신 검사 ID와 설명만 출력한다. 현재 로컬 설정이 production 검사에서 실패하는 것은 운영용으로 그대로 복사하면 안 된다는 뜻이다. 통과해도 DB 방화벽·키 제한·정책·백업이 검증됐다는 의미는 아니다. 운영 서버 시작 시에도 instrumentation이 같은 검사를 수행한다.
 
-코드 검증용 DB 테스트는 `npm run test:integration`, `npm run test:product`, `npm run mobile:qa:export` 후 `npm run test:mobile-ui`를 사용한다. 테스트 러너는 **로컬 DB만 허용하고 분리 스키마를 만들고 지운다**. 운영 DATABASE_URL로 실행하지 않는다. 제품 테스트는 인증·DB를 실제 검증하고 Google은 mock으로 바꾼다.
+코드 검증용 DB 테스트는 `npm run test:integration`, `npm run test:product`, `npm run test:mobile-ui`(앱 웹 번들을 다시 내보낸 뒤 실행)를 사용한다. 테스트 러너는 **로컬 DB만 허용하고 분리 스키마를 만들고 지운다**. 운영 DATABASE_URL로 실행하지 않는다. 제품 테스트는 인증·DB를 실제 검증하고 Google은 mock으로 바꾼다.
 
 ## 5. DB 마이그레이션과 데이터 보호
 

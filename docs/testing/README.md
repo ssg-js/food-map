@@ -82,11 +82,10 @@ node scripts/product-test-cleanup.mjs      # 꼭 실행해 분리 스키마를 �
 
 ```bash
 npm run mobile:install       # 처음 한 번
-npm run mobile:qa:export     # 앱을 웹 번들로 내보낸다
-npm run test:mobile-ui
+npm run test:mobile-ui       # 앱을 웹 번들로 다시 내보낸 뒤 실행한다
 ```
 
-Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mobile-ui/`를 Pixel 7·iPad Mini 크기로 실행한다. 실기기·시뮬레이터 검증은 아니다.
+Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mobile-ui/`를 Pixel 7·iPad Mini 크기로 실행한다. 실기기·시뮬레이터 검증은 아니다. 러너가 매번 `apps/mobile/dist-web`을 현재 소스로 다시 내보내므로 `mobile:qa:export`를 따로 실행하지 않아도 된다(예전 번들로 테스트하던 문제: `docs/troubleshooting/2026-12-17-mobile-ui-stale-web-export.md`).
 
 ## 주의
 
