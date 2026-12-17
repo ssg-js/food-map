@@ -58,8 +58,7 @@ npm run mobile:export # iOS/Android 번들 생성; IPA/APK나 실기기 검증 �
 ```bash
 npm run test:integration
 npm run test:product
-npm run mobile:qa:export
-npm run test:mobile-ui
+npm run test:mobile-ui   # 앱 웹 번들을 현재 소스로 다시 내보낸 뒤 실행
 ```
 
 ## 배포 전 확인
