@@ -1,7 +1,14 @@
 "use client";
 import { ServicePolicyLinks } from "@/shared/ui/ServicePolicyLinks";
 import { useState } from "react";
-export function AccountForm({ setup = false }: { setup?: boolean }) {
+export function AccountForm({
+  setup = false,
+  signupHref,
+}: {
+  setup?: boolean;
+  /** 회원가입이 열려 있을 때만 로그인 화면에 가입 링크를 보인다. */
+  signupHref?: string;
+}) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   return (
@@ -132,6 +139,11 @@ export function AccountForm({ setup = false }: { setup?: boolean }) {
         <button className="button button-primary" disabled={busy}>
           {busy ? "처리 중…" : setup ? "계정 만들기" : "로그인"}
         </button>
+        {!setup && signupHref && (
+          <a className="account-signup-link" href={signupHref}>
+            처음이에요 · 회원가입
+          </a>
+        )}
         {!setup && <a href="/recover">아이디·비밀번호 찾기</a>}
         <p>내가 저장한 맛집과 카테고리를 안전하게 보관해요.</p>
         <ServicePolicyLinks />

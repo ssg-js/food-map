@@ -1,9 +1,13 @@
 import { sessionHeaders } from "./session";
+import type { SignupInput } from "./account-signup";
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 export function createAccountApi(baseUrl = "", fetcher: typeof fetch = fetch) {
-  async function request(path: string, body?: Record<string, string>) {
+  async function request(
+    path: string,
+    body?: Record<string, string | boolean>,
+  ) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
@@ -51,6 +55,16 @@ export function createAccountApi(baseUrl = "", fetcher: typeof fetch = fetch) {
     return { ok: true as const };
   }
   return {
+    /** 새 일반 사용자 계정을 만든다. 로그인은 하지 않는다(호출한 쪽이 이어서 로그인한다). */
+    async signup(input: SignupInput) {
+      const result = await request("/api/auth/signup", {
+        username: input.username.trim(),
+        password: input.password,
+        passwordConfirmation: input.passwordConfirmation,
+        acceptTerms: input.acceptTerms,
+      });
+      return { username: await username(result) };
+    },
     async status() {
       const result = await request("/api/account/security");
       if (typeof result.hasRecoveryKey !== "boolean")

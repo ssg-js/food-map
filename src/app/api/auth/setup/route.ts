@@ -52,7 +52,8 @@ export async function POST(request: Request) {
       { message: "설정 토큰과 입력 내용을 확인해주세요." },
       { status: 400 },
     );
-  if (await prisma.user.count({ where: { role: { not: "QUARANTINED" } } }))
+  // 회원가입으로 일반 사용자가 먼저 생겨도 첫 관리자 설정은 막지 않는다. 관리자가 생기면 닫힌다.
+  if (await prisma.user.count({ where: { role: "OPERATOR" } }))
     return privateJson(
       { message: "이미 계정 설정이 완료됐어요." },
       { status: 409 },
@@ -112,7 +113,7 @@ export async function POST(request: Request) {
       await prisma.user.deleteMany({
         where: { id: createdId, role: "PENDING" },
       });
-    if (!(await prisma.user.count({ where: { role: { not: "QUARANTINED" } } })))
+    if (!(await prisma.user.count({ where: { role: "OPERATOR" } })))
       await prisma.bootstrapState.update({
         where: { id: "personal" },
         data: { state: "READY" },

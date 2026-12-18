@@ -27,7 +27,8 @@ npm run dev
 - `DEPLOYMENT_ENV=production`: 운영 시작 검사와 HTTPS 보안 헤더 활성화. Vercel production 환경도 자동 식별한다. Preview는 운영 데이터와 분리한다.
 - `DATABASE_URL`: 운영 전용 PostgreSQL. 공급자가 지원하는 TLS(`sslmode=require` 또는 더 엄격한 설정), 인증서, 연결 풀/동시 연결 수를 확인한다. localhost Prisma dev URL을 복사하지 않는다.
 - `BETTER_AUTH_SECRET`: 개발과 다른 충분히 긴 무작위 값. 초기 계정 생성에 쓰는 `PERSONAL_SETUP_TOKEN`과 분리한다. 무작위 생성 예시는 `env.example`에 있다.
-- `PERSONAL_SETUP_TOKEN`: 최초 개인 계정 생성 시만 안전하게 전달한다. 설정 완료 후 환경에서 제거해도 된다. 계정·복구 키를 안전하게 보관하고 공개 회원가입은 열지 않는다.
+- `PERSONAL_SETUP_TOKEN`: 최초 관리자 계정 생성 시만 안전하게 전달한다. 설정 완료 후 환경에서 제거해도 된다. 계정·복구 키를 안전하게 보관한다.
+- `SIGNUP_ENABLED`(선택, 기본 열림), `SIGNUP_MAX_USERS`(선택, 기본 100): 공개 회원가입 스위치와 계정 수 상한. 무단 가입이 의심되면 `SIGNUP_ENABLED=false`로 바꾸고 다시 배포한다(`docs/features/account-signup.md`).
 - `AUTH_BASE_URL`: 운영의 정확한 `https://서비스도메인` origin. path/query/userinfo 없이 설정한다.
 - `AUTH_TRUSTED_ORIGINS`: 허용할 HTTPS origin을 쉼표로 구분. 운영에서는 localhost·와일드카드를 포함하지 않는다. 어드민 기기(패스키)는 접속한 출처의 호스트에 묶이므로 운영 도메인이 반드시 들어 있어야 하고, 도메인을 바꾸면 기기를 다시 등록해야 한다(`docs/features/admin-passkey.md`).
 - `EXTERNAL_API_MODE=mock`: 최초 검증 배포에서 비용을 발생시키지 않는 권장 시작값. 실제 연결 여부를 사용자가 혼동하지 않게 모의 표시를 유지한다.

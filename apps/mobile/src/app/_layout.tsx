@@ -1,5 +1,6 @@
 import { AuthGate } from "../features/account-access";
 import { AccountTools } from "../features/account-security";
+import { SignupScreen } from "../features/account-signup";
 import { useState } from "react";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -21,6 +22,7 @@ export default function RootLayout() {
         <StatusBar style="dark" />
         <AuthGate
           renderRecovery={(onClose) => <AccountTools recover onClose={onClose} />}
+          Signup={SignupScreen}
         >
           <Stack screenOptions={{ headerShown: false }} />
         </AuthGate>
