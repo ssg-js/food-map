@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export default async function Setup() {
   if (
     !process.env.PERSONAL_SETUP_TOKEN ||
-    (await prisma.user.count({ where: { role: { not: "QUARANTINED" } } }))
+    (await prisma.user.count({ where: { role: "OPERATOR" } }))
   )
     notFound();
   return <AccountForm setup />;

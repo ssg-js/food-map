@@ -4,6 +4,7 @@ import {
   useRef,
   useEffect,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react";
 import {
@@ -33,14 +34,21 @@ const storeToken = (token: string) =>
 export function AuthGate({
   children,
   renderRecovery,
+  Signup,
 }: {
   children: ReactNode;
   /** 로그인 전 계정 복구 화면. 복구 기능은 account-security가 제공한다. */
   renderRecovery: (onClose: () => void) => ReactNode;
+  /** 로그인 전 회원가입 화면. 가입 기능은 account-signup이 제공하고, 가입 뒤 signIn으로 바로 로그인한다. */
+  Signup: ComponentType<{
+    onClose: () => void;
+    signIn: (username: string, password: string) => Promise<void>;
+  }>;
 }) {
   const c = useQueryClient(),
     [ready, setReady] = useState(false),
     [recover, setRecover] = useState(false),
+    [signup, setSignup] = useState(false),
     [user, setUser] = useState<{
       id: string;
       username: string;
@@ -116,8 +124,27 @@ export function AuthGate({
         <Text>계정을 확인하고 있어요.</Text>
       </View>
     );
+  /** 로그인하고 세션을 확인한다. 실패하면 저장한 토큰을 비우고 오류를 그대로 던진다. */
+  const signIn = async (name: string, secret: string) => {
+    sessionVersion.current++;
+    try {
+      const token = await api.login(name, secret);
+      await storeToken(token);
+      const s = await api.session();
+      if (!s.user) throw new Error("세션을 확인하지 못했어요.");
+      c.clear();
+      setPassword("");
+      currentUser.current = s.user.id;
+      setUser(s.user);
+    } catch (e) {
+      setSessionToken("");
+      throw e;
+    }
+  };
   if (!user && recover)
     return renderRecovery(() => setRecover(false));
+  if (!user && signup)
+    return <Signup onClose={() => setSignup(false)} signIn={signIn} />;
   if (!user)
     return (
       <ScrollView
@@ -174,24 +201,10 @@ export function AuthGate({
             label={busy ? "로그인 중…" : "로그인"}
             disabled={busy || !username || !password}
             onPress={() => {
-              sessionVersion.current++;
               setBusy(true);
               setError("");
-              void api
-                .login(username, password)
-                .then(async (token) => {
-                  await storeToken(token);
-                  const s = await api.session();
-                  if (!s.user) throw new Error("세션을 확인하지 못했어요.");
-                  c.clear();
-                  setPassword("");
-                  currentUser.current = s.user.id;
-                  setUser(s.user);
-                })
-                .catch((e) => {
-                  setSessionToken("");
-                  setError(e.message);
-                })
+              void signIn(username, password)
+                .catch((e: Error) => setError(e.message))
                 .finally(() => setBusy(false));
             }}
           />
@@ -203,7 +216,15 @@ export function AuthGate({
               setRecover(true);
             }}
           />
-          <Text>최초 계정은 웹 /setup에서 생성해주세요.</Text>
+          <ActionButton
+            secondary
+            label="처음이에요 · 회원가입"
+            onPress={() => {
+              setPassword("");
+              setError("");
+              setSignup(true);
+            }}
+          />
           <ServicePolicyLinks />
         </View>
       </ScrollView>

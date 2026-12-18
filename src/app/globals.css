@@ -1609,3 +1609,4 @@ button:disabled[aria-pressed="true"] {
 @media (max-width: 700px) {
   .workspace-account .catalog-access span.operator-badge { display: inline-flex; font-size: 10px; }
 }
+.account-card .account-signup-link{display:flex;justify-content:center;align-items:center;min-height:44px;border:1px solid #d1d6db;border-radius:12px;font-weight:700;color:var(--primary-dark)}
