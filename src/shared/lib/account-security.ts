@@ -1,4 +1,5 @@
 import { recordAuthAttempt } from "./auth-attempt";
+import { ACTIVE_ACCOUNT_ROLES, isActiveAccountRole } from "@food-map/registration";
 import { randomBytes, createHash } from "node:crypto";
 import { hashPassword, verifyPassword } from "better-auth/crypto";
 import { prisma } from "./prisma";
@@ -80,7 +81,7 @@ export async function findUsername(key: string) {
     where: { keyHash: recoveryHash(key) },
     include: { user: true },
   });
-  if (!row || !["USER", "OPERATOR"].includes(row.user.role))
+  if (!row || !isActiveAccountRole(row.user.role))
     throw new CatalogError("복구 키를 확인해주세요.", 400);
   return row.user.username;
 }
@@ -94,7 +95,7 @@ export async function resetPassword(key: string, nextPassword: string) {
   const password = await hashPassword(nextPassword);
   await prisma.$transaction(async (tx) => {
     const user = await tx.user.findFirst({
-      where: { id: row.userId, role: { in: ["USER", "OPERATOR"] } },
+      where: { id: row.userId, role: { in: [...ACTIVE_ACCOUNT_ROLES] } },
     });
     if (!user) throw new CatalogError("복구 키를 확인해주세요.", 400);
     // Lock the credential before consuming a key, matching the lock order used by rotation.
