@@ -1,9 +1,10 @@
 import { privateJson } from "@/shared/lib/private-response";
 import { currentUser } from "@/shared/lib/auth";
+import { isOperatorRole } from "@food-map/registration";
 export async function GET(request: Request) {
   return privateJson(
     {
-      authenticated: (await currentUser(request.headers))?.role === "OPERATOR",
+      authenticated: isOperatorRole((await currentUser(request.headers))?.role),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

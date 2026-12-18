@@ -41,7 +41,11 @@ export function AuthGate({
   const c = useQueryClient(),
     [ready, setReady] = useState(false),
     [recover, setRecover] = useState(false),
-    [user, setUser] = useState<{ id: string; username: string } | null>(null),
+    [user, setUser] = useState<{
+      id: string;
+      username: string;
+      role: string;
+    } | null>(null),
     [username, setUsername] = useState(""),
     [password, setPassword] = useState(""),
     [busy, setBusy] = useState(false),
@@ -209,6 +213,7 @@ export function AuthGate({
       key={user.id}
       value={{
         ownerId: user.id,
+        role: user.role,
         clearSession: clear,
         logout: async () => {
           try {

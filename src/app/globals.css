@@ -1585,3 +1585,27 @@ button:disabled[aria-pressed="true"] {
   padding: 0;
   text-align: left;
 }
+
+/* 관리자 계정 표시와 어드민 진입. docs/features/admin-entry.md */
+.operator-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #fff4e5;
+  color: #b25e09;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.operator-admin-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--primary-dark);
+}
+/* 좁은 화면은 계정 안내 문구를 숨기지만, 관리자 표시는 테스트 계정임을 알려야 하므로 남긴다. */
+@media (max-width: 700px) {
+  .workspace-account .catalog-access span.operator-badge { display: inline-flex; font-size: 10px; }
+}

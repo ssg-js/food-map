@@ -32,9 +32,9 @@ model Restaurant {
   floor         String?
   snapshotAt    DateTime?
   ownerId       String
-  owner         User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  owner         User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   categories RestaurantCategory[]
 
@@ -78,18 +78,26 @@ enum CategoryKind {
   UNCLASSIFIED
 }
 
+/// 계정 권한. 값의 의미: packages/registration/src/account-role.ts
+enum Role {
+  PENDING
+  USER
+  OPERATOR
+  QUARANTINED
+}
+
 model User {
   recoveryKey     RecoveryKey?
-  id              String       @id
+  id              String         @id
   name            String
-  email           String       @unique
-  emailVerified   Boolean      @default(false)
+  email           String         @unique
+  emailVerified   Boolean        @default(false)
   image           String?
-  username        String?      @unique
+  username        String?        @unique
   displayUsername String?
-  role            String       @default("USER")
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @default(now()) @updatedAt
+  role            Role           @default(USER)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @default(now()) @updatedAt
   sessions        Session[]
   accounts        Account[]
   restaurants     Restaurant[]
@@ -98,15 +106,15 @@ model User {
 }
 
 model Session {
-  id        String   @id
-  expiresAt DateTime
-  token     String   @unique
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
-  ipAddress String?
-  userAgent String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                    String    @id
+  expiresAt             DateTime
+  token                 String    @unique
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @default(now()) @updatedAt
+  ipAddress             String?
+  userAgent             String?
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// 운영자가 이 로그인에서 어드민 기기(패스키)로 마지막으로 확인한 시각. 10분 동안 어드민을 쓸 수 있다.
   adminVerifiedAt       DateTime?
   /// 진행 중인 WebAuthn 챌린지(한 번만 쓰고 지운다)
