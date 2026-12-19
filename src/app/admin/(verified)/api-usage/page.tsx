@@ -1,5 +1,5 @@
 import { requireVerifiedAdminPage } from "@/shared/lib/admin-access";
-import { AdminDashboard } from "@/widgets/admin/ui/AdminDashboard";
+import { AdminDashboard } from "@/widgets/admin";
 export const metadata = {
   title: "API 사용량 · 맛집지도",
   robots: { index: false, follow: false },

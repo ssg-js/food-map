@@ -9,9 +9,14 @@ import {
 } from "@food-map/registration";
 import { CatalogShell } from "@/shared/ui/CatalogShell";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
-import { OperatorAccess } from "@/features/operator-access";
 const api = createCatalogApi();
-export function CategoryManager({ ownerId }: { ownerId: string }) {
+export function CategoryManager({
+  ownerId,
+  headerActions,
+}: {
+  ownerId: string;
+  headerActions?: React.ReactNode;
+}) {
   const client = useQueryClient(),
     query = useQuery({
       queryKey: personalQueryKeys.categories(ownerId),
@@ -52,12 +57,15 @@ export function CategoryManager({ ownerId }: { ownerId: string }) {
     { kind: "UNCLASSIFIED", title: "기존 카테고리 · 분류 전" },
   ] as const;
   return (
-    <CatalogShell title="카테고리 관리">
+    <CatalogShell
+      title="카테고리 관리"
+      section="categories"
+      headerActions={headerActions}
+    >
       <p className="catalog-intro">
         내 계정의 분류를 정리해요. 이름과 분류를 바꿔도 기존 맛집 연결은
         유지돼요.
       </p>
-      <OperatorAccess ownerId={ownerId} />
       {notice && (
         <p role="status" className="feedback">
           {notice}

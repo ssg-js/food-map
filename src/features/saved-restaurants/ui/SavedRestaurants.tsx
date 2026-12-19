@@ -14,7 +14,6 @@ import {
   type Place,
 } from "@food-map/registration";
 import { CatalogShell } from "@/shared/ui/CatalogShell";
-import { OperatorAccess } from "@/features/operator-access";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { SelectedPlaceMap } from "@/shared/ui/map";
 const api = createCatalogApi();
@@ -123,10 +122,12 @@ export function SavedRestaurants({
   ownerId,
   mapKey,
   mode = "mock",
+  headerActions,
 }: {
   ownerId: string;
   mapKey: string;
   mode?: "mock" | "live";
+  headerActions?: React.ReactNode;
 }) {
   const client = useQueryClient();
   const [food, setFood] = useState<string[]>([]),
@@ -218,11 +219,14 @@ export function SavedRestaurants({
     { kind: "DISH", title: "대표 메뉴" },
   ] as const;
   return (
-    <CatalogShell title="저장한 맛집">
+    <CatalogShell
+      title="저장한 맛집"
+      section="saved"
+      headerActions={headerActions}
+    >
       <p className="catalog-intro">
         기억해둔 맛집을 음식과 방문 목적에 맞춰 찾아보세요.
       </p>
-      <OperatorAccess ownerId={ownerId} />
       <section className="catalog-filters" aria-label="저장한 맛집 필터">
         <form
           onSubmit={(e) => {
