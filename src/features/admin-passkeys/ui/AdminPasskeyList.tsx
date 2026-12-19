@@ -39,7 +39,7 @@ export function AdminPasskeyList() {
 
   return (
     <section className="admin-card">
-      <h2>어드민 기기</h2>
+      <h2>등록된 기기</h2>
       <p>
         운영자 계정은 여기 등록된 기기로 확인해야 어드민에 들어올 수 있어요.
         잃어버릴 때를 대비해 기기를 2개 이상 등록해 두세요.

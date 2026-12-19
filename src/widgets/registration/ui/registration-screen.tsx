@@ -1,33 +1,19 @@
-import { OperatorAccess } from "@/features/operator-access";
+import type { ReactNode } from "react";
 import { RegistrationWorkspace } from "./RegistrationWorkspace";
-import Link from "next/link";
-
-import { Icon } from "@/shared/ui/icon";
-import { InstallAppButton } from "@/features/pwa";
-export function RegistrationScreen({ ownerId }: { ownerId: string }) {
+import { AppHeader } from "@/shared/ui/AppHeader";
+export function RegistrationScreen({
+  ownerId,
+  headerActions,
+}: {
+  ownerId: string;
+  headerActions?: ReactNode;
+}) {
   return (
     <div className="food-map-app">
       <a href="#registration" className="skip-link">
         맛집 등록으로 건너뛰기
       </a>
-      <header className="app-header">
-        <Link href="/map" className="brand" aria-label="맛집지도 홈">
-          <span className="brand-symbol">
-            <Icon name="pin" width={25} height={25} />
-          </span>
-          <span>맛집지도</span>
-        </Link>
-        <span className="header-divider" />
-        <p className="header-description">발견한 맛집을 카테고리로 정리해요</p>
-        <nav className="catalog-nav" aria-label="서비스 메뉴">
-          <Link href="/saved">저장한 맛집</Link>
-          <Link href="/categories">카테고리 관리</Link>
-        </nav>
-        <InstallAppButton />
-      </header>
-      <div className="workspace-account">
-        <OperatorAccess ownerId={ownerId} />
-      </div>
+      <AppHeader active="map" actions={headerActions} />
       <RegistrationWorkspace
         key={ownerId}
         ownerId={ownerId}

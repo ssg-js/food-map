@@ -102,8 +102,14 @@ test("첫 기기는 복구 키로 등록하고, 확인이 만료되면 등록한
   await page.getByLabel("기기 이름").fill("테스트 기기");
   await page.getByRole("button", { name: "이 기기 등록" }).click();
   await expect(page).toHaveURL(`${local}/admin/api-usage`);
+  // 기기 목록은 관리자 화면의 "어드민 기기" 탭에 있다.
+  await page
+    .getByRole("navigation", { name: "관리자 메뉴" })
+    .getByRole("link", { name: "어드민 기기" })
+    .click();
+  await expect(page).toHaveURL(`${local}/admin/devices`);
   await expect(
-    page.getByRole("heading", { name: "어드민 기기" }),
+    page.getByRole("heading", { name: "어드민 기기", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(/테스트 기기/)).toBeVisible();
   const saved = await db.adminPasskey.findMany({ where: { userId } });

@@ -50,6 +50,7 @@ test("successful logout still redirects when localStorage is blocked", async ({
     }),
   );
   await page.goto("/map");
+  await page.getByRole("button", { name: /계정 메뉴/ }).click();
   await page.getByRole("button", { name: "로그아웃", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(
