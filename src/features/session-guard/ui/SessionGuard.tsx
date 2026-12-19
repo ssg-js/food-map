@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
+import { SIGNUP_PATH } from "@food-map/registration";
 export function SessionGuard() {
   const client = useQueryClient(),
     path = usePathname();
@@ -11,6 +12,7 @@ export function SessionGuard() {
       [
         "/login",
         "/setup",
+        SIGNUP_PATH,
         "/recover",
         "/terms",
         "/privacy",
