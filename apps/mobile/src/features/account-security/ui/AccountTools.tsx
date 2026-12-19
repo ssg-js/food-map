@@ -100,7 +100,7 @@ export function AccountTools({
                 secondary
                 label="아이디 확인"
                 disabled={busy || !key}
-                onPress={() => void action("find")}
+                onPress={() => action("find")}
               />
             </>
           ) : (
@@ -121,7 +121,7 @@ export function AccountTools({
                 secondary
                 label="복구 키 발급·재발급"
                 disabled={busy || !current}
-                onPress={() => void action("issue")}
+                onPress={() => action("issue")}
               />
             </>
           )}
@@ -147,7 +147,7 @@ export function AccountTools({
           <ActionButton
             label={recover ? "비밀번호 재설정" : "비밀번호 변경"}
             disabled={busy || password.length < 12 || !confirm}
-            onPress={() => void action("password")}
+            onPress={() => action("password")}
           />
         </View>
       )}

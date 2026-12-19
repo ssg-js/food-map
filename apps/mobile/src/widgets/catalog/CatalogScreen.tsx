@@ -534,9 +534,8 @@ export function CatalogScreen({ mode }: { mode: "saved" | "categories" }) {
               />
               <ActionButton
                 label={remove ? "삭제 확인" : "변경 저장"}
-                disabled={
-                  mutation.isPending || (!remove && !!category && !name.trim())
-                }
+                disabled={!remove && !!category && !name.trim()}
+                loading={mutation.isPending}
                 onPress={() => mutation.mutate()}
               />
             </View>

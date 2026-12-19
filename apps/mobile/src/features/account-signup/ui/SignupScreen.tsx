@@ -67,7 +67,12 @@ export function SignupScreen({
       }}
     >
       <View
-        style={{ backgroundColor: "white", padding: 24, borderRadius: 24, gap: 16 }}
+        style={{
+          backgroundColor: "white",
+          padding: 24,
+          borderRadius: 24,
+          gap: 16,
+        }}
       >
         <Text style={{ fontSize: 26, fontWeight: "700" }}>회원가입</Text>
         <TextInput
@@ -102,7 +107,12 @@ export function SignupScreen({
           accessibilityRole="checkbox"
           accessibilityState={{ checked: acceptTerms }}
           onPress={() => setAcceptTerms((v) => !v)}
-          style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 10,
+            minHeight: 44,
+          }}
         >
           <View
             style={{
@@ -123,7 +133,7 @@ export function SignupScreen({
         <ActionButton
           label={busy ? "처리 중…" : "가입하기"}
           disabled={busy}
-          onPress={() => void submit()}
+          onPress={() => submit()}
         />
         <ActionButton secondary label="로그인으로 돌아가기" onPress={onClose} />
       </View>

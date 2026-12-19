@@ -5,7 +5,7 @@ import {
   Text,
   View,
 } from "react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { theme as t } from "./theme";
 export function ActionButton({
   label,
@@ -16,33 +16,43 @@ export function ActionButton({
   testID,
 }: {
   label: string;
-  onPress: () => void;
+  /** Promise를 돌려주면 끝날 때까지 스피너를 보이고 다시 누르지 못하게 한다. */
+  onPress: () => unknown;
   disabled?: boolean;
   loading?: boolean;
   secondary?: boolean;
   testID?: string;
 }) {
+  // 누른 버튼이 응답을 기다리는 동안 스스로 기다림을 표시한다.
+  const [pending, setPending] = useState(false);
+  const busy = Boolean(loading) || pending;
+  const blocked = Boolean(disabled) || busy;
   return (
     <Pressable
       accessibilityRole="button"
-      aria-disabled={Boolean(disabled)}
-      aria-busy={Boolean(loading)}
+      aria-disabled={blocked}
+      aria-busy={busy}
       accessibilityLabel={label}
       accessibilityState={{
-        disabled: Boolean(disabled),
-        busy: Boolean(loading),
+        disabled: blocked,
+        busy,
       }}
-      disabled={disabled}
-      onPress={onPress}
+      disabled={blocked}
+      onPress={() => {
+        const result = onPress();
+        if (!(result instanceof Promise)) return;
+        setPending(true);
+        result.finally(() => setPending(false)).catch(() => undefined);
+      }}
       testID={testID}
       style={({ pressed }) => [
         styles.button,
         secondary && styles.secondary,
         disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
+        pressed && !blocked && styles.pressed,
       ]}
     >
-      {loading && <ActivityIndicator color={secondary ? t.muted : "white"} />}
+      {busy && <ActivityIndicator color={secondary ? t.muted : "white"} />}
       <Text style={[styles.label, secondary && styles.secondaryLabel]}>
         {label}
       </Text>
@@ -93,7 +103,7 @@ const styles = StyleSheet.create({
   },
   secondary: { backgroundColor: t.background },
   disabled: { opacity: 0.45 },
-  pressed: { opacity: 0.8 },
+  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
   label: { color: "white", fontSize: 15, fontWeight: "700" },
   secondaryLabel: { color: "#4e5968" },
   feedback: {
