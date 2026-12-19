@@ -2351,3 +2351,72 @@ select,
 .search-map-pin {
   animation: pin-pop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
 }
+
+/* ───────────────────────────────────────────────
+ * 누름·기다림 피드백. docs/features/press-feedback.md (src/shared/ui/PressFeedback.tsx)
+ * ─────────────────────────────────────────────── */
+/* 누르는 순간: 살짝 눌리고 어두워진다. 짧은 탭도 최소 0.14초 보인다. */
+[data-pressed] {
+  transform: scale(0.96);
+  filter: brightness(0.95);
+  transition:
+    transform 0.08s ease-out,
+    filter 0.08s ease-out;
+}
+/* 넓은 행·카드는 크게 줄면 어색해서 조금만 */
+.candidate-row[data-pressed],
+.place-detail-building-list [data-pressed],
+.catalog-nav a[data-pressed],
+.account-menu-panel > a[data-pressed] {
+  transform: scale(0.985);
+}
+/* 응답을 기다리는 동안: 글자 자리에 작은 스피너. 버튼 크기는 그대로다. */
+button[data-busy] {
+  position: relative;
+  /* 글자만 숨긴다. color는 그대로 두어 스피너가 버튼 글자색을 따른다. */
+  -webkit-text-fill-color: transparent;
+  pointer-events: none;
+}
+button[data-busy]:disabled {
+  opacity: 0.85;
+}
+button[data-busy] > * {
+  visibility: hidden;
+}
+button[data-busy]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: spin 0.7s linear infinite;
+}
+/* 화면 이동 중: 맨 위 얇은 진행 막대 */
+html[data-navigating]::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  height: 3px;
+  background: linear-gradient(90deg, var(--primary), #7fb2ff);
+  transform-origin: left;
+  animation: navigation-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+  pointer-events: none;
+}
+@keyframes navigation-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  8% {
+    transform: scaleX(0.4);
+  }
+  100% {
+    transform: scaleX(0.92);
+  }
+}

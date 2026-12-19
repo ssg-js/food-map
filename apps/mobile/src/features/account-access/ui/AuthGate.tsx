@@ -141,8 +141,7 @@ export function AuthGate({
       throw e;
     }
   };
-  if (!user && recover)
-    return renderRecovery(() => setRecover(false));
+  if (!user && recover) return renderRecovery(() => setRecover(false));
   if (!user && signup)
     return <Signup onClose={() => setSignup(false)} signIn={signIn} />;
   if (!user)
@@ -199,7 +198,8 @@ export function AuthGate({
           {error ? <Feedback error>{error}</Feedback> : null}
           <ActionButton
             label={busy ? "로그인 중…" : "로그인"}
-            disabled={busy || !username || !password}
+            disabled={!username || !password}
+            loading={busy}
             onPress={() => {
               setBusy(true);
               setError("");

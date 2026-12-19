@@ -72,11 +72,11 @@ export function OperatorAccess() {
       <ActionButton
         secondary
         label="로그아웃"
-        onPress={() => {
-          void logout().catch(() =>
+        onPress={() =>
+          logout().catch(() =>
             setError("로그아웃에 실패했어요. 다시 시도해주세요."),
-          );
-        }}
+          )
+        }
       />
       <ServicePolicyLinks />
       {error ? <Feedback error>{error}</Feedback> : null}
