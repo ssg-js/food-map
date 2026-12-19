@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { isOperatorRole } from "@food-map/registration";
 import { auth } from "./auth";
 import { prisma } from "./prisma";
 import { privateJson } from "./private-response";
@@ -21,7 +22,7 @@ export async function operatorSession(
     headers: source,
     query: { disableCookieCache: true },
   });
-  if (!session || session.user.role !== "OPERATOR") return null;
+  if (!session || !isOperatorRole(session.user.role)) return null;
   const row = await prisma.session.findUnique({
     where: { id: session.session.id },
     select: { adminVerifiedAt: true },

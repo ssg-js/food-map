@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { username, bearer } from "better-auth/plugins";
 import { prisma } from "./prisma";
+import { isActiveAccountRole, type AccountRole } from "@food-map/registration";
 /** 로그인·패스키 요청을 받을 출처. 패스키는 이 중 요청한 출처에 묶인다. */
 export const trustedOrigins = (
   process.env.AUTH_TRUSTED_ORIGINS ||
@@ -36,7 +37,7 @@ export type PersonalUser = {
   id: string;
   name: string;
   username: string | null;
-  role: string;
+  role: AccountRole;
 };
 export async function currentUser(
   headers: Headers,
@@ -46,12 +47,12 @@ export async function currentUser(
     headers,
     query: { disableCookieCache: true },
   });
-  if (!session || !["USER", "OPERATOR"].includes(session.user.role))
+  if (!session || !isActiveAccountRole(session.user.role))
     return null;
   return {
     id: session.user.id,
     name: session.user.name,
     username: session.user.username ?? null,
-    role: session.user.role,
+    role: session.user.role as AccountRole,
   };
 }
