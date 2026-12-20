@@ -18,6 +18,10 @@
 * {
   box-sizing: border-box;
 }
+/* 스크롤이 있는 화면과 없는 화면(지도)을 오갈 때 머리글이 스크롤바 폭만큼 밀리지 않게 한다. */
+html {
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   background: var(--background);
@@ -629,6 +633,16 @@ button:disabled[aria-pressed="true"] {
     padding: 32px;
   }
 }
+@media (max-width: 900px) and (min-width: 701px) {
+  .app-header {
+    padding: 0 20px;
+    gap: 16px;
+  }
+  .app-header .catalog-nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+}
 @media (max-width: 1000px) and (min-width: 701px) {
   .workspace {
     grid-template-columns: 390px minmax(0, 1fr);
@@ -643,24 +657,37 @@ button:disabled[aria-pressed="true"] {
   }
 }
 @media (max-width: 700px) {
+  /* 지도·저장한 맛집·카테고리 관리가 같은 머리글 크기를 써야 탭을 옮겨도 배치가 그대로다. */
   .app-header {
-    height: calc(66px + env(safe-area-inset-top));
-    padding-left: 20px;
-    padding-right: 20px;
-    gap: 10px;
-    position: relative;
-    z-index: 1;
+    height: calc(58px + env(safe-area-inset-top));
+    padding-left: 14px;
+    padding-right: 14px;
+    gap: 8px;
   }
   .brand {
-    font-size: 23px;
-    gap: 7px;
+    font-size: 20px;
+    gap: 6px;
   }
   .brand-symbol {
-    width: 28px;
+    width: 24px;
   }
   .brand-symbol svg {
-    width: 28px;
-    height: 32px;
+    width: 24px;
+    height: 28px;
+  }
+  .app-header .catalog-nav {
+    gap: 12px;
+    font-size: 13px;
+  }
+  /* 좁은 화면에서는 '앱으로 사용'을 아이콘만 보여 메뉴 자리를 줄이지 않는다. */
+  .install-button-label {
+    display: none;
+  }
+  .header-actions .install-button {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
   }
   .header-divider,
   .header-description {
@@ -668,8 +695,8 @@ button:disabled[aria-pressed="true"] {
   }
   .install-button {
     font-size: 11px;
-    padding: 9px 12px;
-    min-height: 38px;
+    padding: 6px 10px;
+    min-height: 36px;
   }
   .install-button svg {
     width: 16px;
@@ -1033,11 +1060,12 @@ button:disabled[aria-pressed="true"] {
   background: #f2f4f6;
   color: #191f28;
 }
+/* 메뉴는 로고 바로 옆에 둔다. 오른쪽 동작(앱으로 사용, 계정 메뉴)의 폭이 화면마다 달라도 메뉴 위치는 그대로다. */
 .catalog-nav {
   display: flex;
   gap: 18px;
   align-items: center;
-  margin-left: auto;
+  flex-shrink: 0;
   font-size: 14px;
   font-weight: 650;
 }
@@ -1045,6 +1073,7 @@ button:disabled[aria-pressed="true"] {
   min-height: 44px;
   display: flex;
   align-items: center;
+  white-space: nowrap;
 }
 .catalog-main {
   max-width: 1440px;
@@ -1176,15 +1205,6 @@ button:disabled[aria-pressed="true"] {
   }
   .catalog-main {
     padding: 20px;
-  }
-  .app-header {
-    flex-wrap: wrap;
-    height: auto;
-    min-height: 72px;
-  }
-  .catalog-nav {
-    gap: 12px;
-    font-size: 12px;
   }
   .header-description {
     display: none;
@@ -1396,26 +1416,6 @@ button:disabled[aria-pressed="true"] {
   box-shadow: 0 0 0 10px #3182f622;
 }
 @media (max-width: 700px) {
-  .food-map-app .app-header {
-    height: 58px;
-    padding: 0 12px;
-    gap: 6px;
-  }
-  .food-map-app .brand {
-    font-size: 19px;
-  }
-  .food-map-app .brand-symbol {
-    width: 22px;
-  }
-  .food-map-app .catalog-nav {
-    gap: 5px;
-    font-size: 11px;
-  }
-  .food-map-app .install-button {
-    font-size: 10px;
-    padding: 6px;
-    min-height: 32px;
-  }
   .food-map-app > .workspace {
     display: flex;
     flex-direction: column;
@@ -1852,7 +1852,7 @@ button:disabled[aria-pressed="true"] {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-left: 12px;
+  margin-left: auto;
   flex-shrink: 0;
 }
 .header-actions .install-button {
@@ -2037,7 +2037,6 @@ button:disabled[aria-pressed="true"] {
 @media (max-width: 700px) {
   .header-actions {
     gap: 6px;
-    margin-left: 8px;
   }
   .mode-switch-header {
     display: none;
@@ -2408,6 +2407,12 @@ html[data-navigating]::before {
   transform-origin: left;
   animation: navigation-progress 8s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
   pointer-events: none;
+}
+/* 모바일에서는 진행 막대를 쓰지 않는다: 누른 버튼의 반응만으로 충분하고, 좁은 화면 맨 위 막대는 상태 표시줄과 겹쳐 거슬린다. */
+@media (max-width: 700px), (pointer: coarse) {
+  html[data-navigating]::before {
+    display: none;
+  }
 }
 @keyframes navigation-progress {
   0% {

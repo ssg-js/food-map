@@ -51,12 +51,13 @@ export function InstallAppButton() {
       <button
         type="button"
         className="button install-button"
+        aria-label="앱으로 사용"
         onClick={() => {
           void install();
         }}
       >
         <Icon name="download" width={17} height={17} />
-        앱으로 사용
+        <span className="install-button-label">앱으로 사용</span>
       </button>
       <dialog
         className="install-dialog"
