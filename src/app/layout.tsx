@@ -16,7 +16,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#3182f6",
+  // 상단 상태 표시줄을 흰 머리글과 같은 색으로 맞춘다.
+  themeColor: "#ffffff",
 };
 export default function RootLayout({
   children,

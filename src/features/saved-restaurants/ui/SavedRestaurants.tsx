@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -248,13 +249,22 @@ export function SavedRestaurants({
             <button className="button button-primary">찾기</button>
           </div>
         </form>
-        {kinds.map((g) => (
-          <div key={g.kind}>
-            <h2>{g.title}</h2>
-            <div className="category-chips">
-              {categories.data
-                ?.filter((c) => c.kind === g.kind)
-                .map((c) => (
+        {categories.data?.length === 0 && (
+          <p className="field-help">
+            카테고리를 만들면 음식 종류·방문 목적·대표 메뉴로 골라 찾을 수
+            있어요. <Link href="/categories">카테고리 관리</Link>
+          </p>
+        )}
+        {kinds.map((g) => {
+          const options =
+            categories.data?.filter((c) => c.kind === g.kind) ?? [];
+          // 고를 카테고리가 없는 그룹은 제목만 남지 않게 통째로 숨긴다.
+          if (!options.length) return null;
+          return (
+            <div key={g.kind}>
+              <h2>{g.title}</h2>
+              <div className="category-chips">
+                {options.map((c) => (
                   <button
                     className={`category-chip${(g.kind === "FOOD" ? food : g.kind === "DISH" ? dish : purpose).includes(c.id) ? " is-selected" : ""}`}
                     key={c.id}
@@ -269,9 +279,10 @@ export function SavedRestaurants({
                     {c.name}
                   </button>
                 ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
         {categories.isError && (
           <p role="alert">
             {categories.error.message}

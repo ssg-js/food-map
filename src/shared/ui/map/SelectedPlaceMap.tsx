@@ -263,10 +263,12 @@ export function SelectedPlaceMap({
               alignItems: "center",
               gap: 8,
               background: "white",
-              padding: searchMode ? 8 : 12,
-              fontSize: searchMode ? 12 : undefined,
-              lineHeight: searchMode ? "18px" : undefined,
+              // 지도 위 안내는 작은 글씨로 띄워 지도와 이름표를 덜 가린다.
+              padding: searchMode ? 8 : 10,
+              fontSize: searchMode ? 12 : 13,
+              lineHeight: searchMode ? "18px" : "20px",
               borderRadius: 12,
+              boxShadow: "0 2px 10px rgb(0 0 0 / 10%)",
             }}
           >
             <p
