@@ -2425,3 +2425,41 @@ html[data-navigating]::before {
     transform: scaleX(0.92);
   }
 }
+
+/* ───────────────────────────────────────────────
+ * 누르는 요소와 지도는 길게 누르거나 끌어도 글자가 선택되지 않게 한다.
+ * 입력칸과 본문 글(주소·메모 등)은 그대로 선택·복사할 수 있다. docs/features/press-feedback.md
+ * ─────────────────────────────────────────────── */
+button,
+[role="button"],
+[role="tab"],
+summary,
+label,
+.brand,
+.catalog-nav,
+.mode-switch,
+.admin-tabs,
+.account-menu-button,
+.category-chip,
+.panel-tab,
+.map-pane,
+[role="region"][data-map-status] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* 길게 눌렀을 때 뜨는 링크 미리보기·복사 메뉴와 누를 때의 회색 하이라이트를 없앤다. */
+button,
+a,
+[role="button"],
+[role="tab"],
+label,
+summary {
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+}

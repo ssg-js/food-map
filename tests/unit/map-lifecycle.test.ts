@@ -28,12 +28,18 @@ class LatLng implements NaverLatLng {
 
 /** 네이버 지도 API 가짜 구현. 생성된 지도·마커와 등록된 리스너 수를 센다. */
 function fakeNaver(onPan: () => void = () => {}) {
-  const state = { maps: 0, listeners: 0, markers: [] as FakeMarker[] };
+  const state = {
+    maps: 0,
+    listeners: 0,
+    markers: [] as FakeMarker[],
+    options: [] as NaverMapOptions[],
+  };
   class FakeMap implements NaverMap {
     center: NaverLatLng;
     zoom: number;
     constructor(_container: HTMLElement, options: NaverMapOptions) {
       state.maps++;
+      state.options.push(options);
       this.center = options.center;
       this.zoom = options.zoom;
     }
@@ -208,4 +214,28 @@ test("핀 아이콘은 중심이 좌표에 오도록 크기의 절반을 기준�
       { x: size / 2, y: size / 2 },
     );
   }
+});
+
+test("지도를 만들 때 정하지 않은 확대 한계는 옵션 키 자체를 넘기지 않는다", async () => {
+  // 네이버 지도는 minZoom·maxZoom이 undefined로 들어오면 확대 수준이 null이 되어 빈 지도를 그린다.
+  const { api, state } = fakeNaver();
+  await withWindow(api, async () => {
+    const provider = new NaverMapProvider();
+    await provider.initialize({} as HTMLElement, {
+      center: { latitude: 37, longitude: 127 },
+      zoom: 16,
+    });
+    assert.equal("minZoom" in state.options[0], false);
+    assert.equal("maxZoom" in state.options[0], false);
+    provider.destroy();
+    await provider.initialize({} as HTMLElement, {
+      center: { latitude: 37, longitude: 127 },
+      zoom: 16,
+      minZoom: 7,
+      maxZoom: 19,
+    });
+    assert.equal(state.options[1].minZoom, 7);
+    assert.equal(state.options[1].maxZoom, 19);
+    provider.destroy();
+  });
 });
