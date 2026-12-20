@@ -37,7 +37,7 @@
 | `src/features/place-registration/ui/PlaceDetailCard.tsx` | 업종·건물·층, 같은 건물의 다른 맛집 |
 | `src/features/saved-restaurants/*`, `apps/mobile/src/widgets/catalog/CatalogScreen.tsx` | 저장된 가게 정보로 목록·지도 표시(외부 호출 없음) |
 
-환경 변수: `PUBLIC_DATA_SERVICE_KEY`(live 모드 필수).
+환경 변수: `DATA_GO_KR_SERVICE_KEY`(live 모드 필수).
 
 # Result
 

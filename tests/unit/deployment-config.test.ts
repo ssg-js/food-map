@@ -72,12 +72,12 @@ test("live mode requires the public data key and map credentials plus bounded in
   assert.ok(errors(live).includes("BROWSER_MAP_KEY"));
   const configured = {
     ...live,
-    PUBLIC_DATA_SERVICE_KEY: "fixture-public-data-key",
+    DATA_GO_KR_SERVICE_KEY: "fixture-public-data-key",
     NEXT_PUBLIC_NAVER_MAP_KEY_ID: "fixture-naver-key-id",
   };
   assert.deepEqual(errors(configured), []);
   assert.ok(
-    errors({ ...configured, PUBLIC_DATA_SERVICE_KEY: "  " }).includes(
+    errors({ ...configured, DATA_GO_KR_SERVICE_KEY: "  " }).includes(
       "PUBLIC_DATA_KEY",
     ),
   );
