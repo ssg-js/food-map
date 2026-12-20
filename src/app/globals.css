@@ -21,9 +21,13 @@
 /* 스크롤이 있는 화면과 없는 화면(지도)을 오갈 때 머리글이 스크롤바 폭만큼 밀리지 않게 한다. */
 html {
   scrollbar-gutter: stable;
+  /* 위로 당겨도 머리글 위에 회색 빈 공간이 보이지 않게: 튕김을 끄고 바탕을 머리글과 같은 흰색으로 둔다. */
+  overscroll-behavior-y: none;
+  background: #fff;
 }
 body {
   margin: 0;
+  min-height: 100dvh;
   background: var(--background);
   color: var(--foreground);
   font-family:
@@ -163,6 +167,13 @@ button:disabled[aria-pressed="true"] {
   display: flex;
   gap: 10px;
   width: 100%;
+}
+/* 입력칸의 바깥 여백은 줄 전체가 갖는다. 입력칸에만 있으면 옆 버튼이 그만큼 길게 늘어난다. */
+.input-row:has(> .catalog-input) {
+  margin: 10px 0 18px;
+}
+.input-row > .catalog-input {
+  margin: 0;
 }
 .search-field {
   display: flex;
@@ -1152,7 +1163,8 @@ button:disabled[aria-pressed="true"] {
 }
 .catalog-map {
   position: sticky;
-  top: 24px;
+  /* 고정된 머리글(84px) 아래에 붙는다. */
+  top: 104px;
   height: 500px;
   border-radius: 20px;
   overflow: hidden;
@@ -1815,8 +1827,11 @@ button:disabled[aria-pressed="true"] {
 /* ───────────────────────────────────────────────
  * 머리글 · 계정 메뉴 · 서비스/관리자 전환. docs/features/admin-entry.md
  * ─────────────────────────────────────────────── */
+/* 스크롤해도 머리글이 위에 붙어 있다. 불투명한 고정 머리글이 있으면 iOS Safari가 상단을
+ * 흐리게 처리하지 않고 머리글 색으로 맞춘다. 지도 화면은 화면 전체를 쓰므로 원래 고정이다. */
 .app-header {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 50;
 }
 .brand {
@@ -2162,7 +2177,6 @@ dialog {
 }
 dialog::backdrop {
   background: #191f2866;
-  backdrop-filter: blur(2px);
 }
 .install-dialog {
   max-height: min(85dvh, 640px);
@@ -2188,8 +2202,8 @@ dialog::backdrop {
  * ─────────────────────────────────────────────── */
 @keyframes rise-in {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    opacity: 0.4;
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -2248,7 +2262,7 @@ dialog::backdrop {
 .admin-main > *,
 .account-card,
 .food-map-app .registration-panel {
-  animation: rise-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: rise-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .catalog-main > :nth-child(2),
 .admin-main > :nth-child(2) {
