@@ -39,7 +39,7 @@ export async function GET(request: Request) {
     const limit = limits?.global.month ?? 0,
       dailyLimit = limits?.global.day ?? 0;
     const enabled =
-      mode === "mock" || !!process.env.PUBLIC_DATA_SERVICE_KEY?.trim();
+      mode === "mock" || !!process.env.DATA_GO_KR_SERVICE_KEY?.trim();
     return Response.json(
       {
         mode,

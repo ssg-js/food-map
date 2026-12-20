@@ -32,7 +32,7 @@ npm run dev
 - `AUTH_BASE_URL`: 운영의 정확한 `https://서비스도메인` origin. path/query/userinfo 없이 설정한다.
 - `AUTH_TRUSTED_ORIGINS`: 허용할 HTTPS origin을 쉼표로 구분. 운영에서는 localhost·와일드카드를 포함하지 않는다. 어드민 기기(패스키)는 접속한 출처의 호스트에 묶이므로 운영 도메인이 반드시 들어 있어야 하고, 도메인을 바꾸면 기기를 다시 등록해야 한다(`docs/features/admin-passkey.md`).
 - `EXTERNAL_API_MODE=mock`: 최초 검증 배포에서 비용을 발생시키지 않는 권장 시작값. 실제 연결 여부를 사용자가 혼동하지 않게 모의 표시를 유지한다.
-- live로 바꿀 때 서버용 `PUBLIC_DATA_SERVICE_KEY`(공공데이터포털 상가정보)와 공개 브라우저용 `NEXT_PUBLIC_NAVER_MAP_KEY_ID`(네이버 지도 Client ID)를 설정한다. 이 서비스는 검색 결과를 지도에 표시하므로 live 모드에서 실제 지도 설정도 요구한다.
+- live로 바꿀 때 서버용 `DATA_GO_KR_SERVICE_KEY`(공공데이터포털 상가정보)와 공개 브라우저용 `NEXT_PUBLIC_NAVER_MAP_KEY_ID`(네이버 지도 Client ID)를 설정한다. 이 서비스는 검색 결과를 지도에 표시하므로 live 모드에서 실제 지도 설정도 요구한다. 공공데이터 키는 Vercel에서 Sensitive로 저장한다. 이름이 `PUBLIC_`으로 시작하면 Vercel이 공개용 변수로 보고 Sensitive를 막기 때문에 `DATA_GO_KR_SERVICE_KEY`를 쓴다(2026-12-20 `PUBLIC_DATA_SERVICE_KEY`에서 변경). 네이버 Client ID는 브라우저에 공개되는 값이라 Sensitive가 의미 없고, 콘솔의 Web 서비스 URL 제한으로 보호한다.
 - `API_DAILY_LIMIT`, `API_MONTHLY_LIMIT`: 서비스 전체의 일·월 외부 API 한도(양의 정수, 기본 100/1000). `API_USER_DAILY_LIMIT`, `API_USER_MONTHLY_LIMIT`: 계정별 한도(비우면 전체 한도와 같음). `API_USAGE_WARN_RATIO`: 경고 비율(기본 0.8). 일·월은 한국 시간(KST) 기준이다. 공공데이터포털 개발계정의 일일 트래픽보다 `API_DAILY_LIMIT`을 작게 둔다. 자세한 동작은 `docs/features/api-usage-limits.md`.
 - 앱 릴리스 `EXPO_PUBLIC_API_URL`: 운영 HTTPS origin. 서버 비밀키를 `NEXT_PUBLIC_*`/`EXPO_PUBLIC_*`에 넣지 않는다. 앱 bundleIdentifier/package와 스토어별 권한·서명은 실제 릴리스 준비 시 별도로 확정한다.
 

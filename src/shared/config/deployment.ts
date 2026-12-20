@@ -140,10 +140,10 @@ export function inspectDeployment(
   if (!["mock", "live"].includes(env.EXTERNAL_API_MODE ?? "mock"))
     fail("API_MODE", "EXTERNAL_API_MODE은 mock 또는 live로 명시하세요.");
   const live = env.EXTERNAL_API_MODE === "live";
-  if (live && !env.PUBLIC_DATA_SERVICE_KEY?.trim())
+  if (live && !env.DATA_GO_KR_SERVICE_KEY?.trim())
     fail(
       "PUBLIC_DATA_KEY",
-      "live 가게 검색에는 공공데이터포털 서비스 키(PUBLIC_DATA_SERVICE_KEY)가 필요합니다.",
+      "live 가게 검색에는 공공데이터포털 서비스 키(DATA_GO_KR_SERVICE_KEY)가 필요합니다.",
     );
   if (live && !env.NEXT_PUBLIC_NAVER_MAP_KEY_ID?.trim())
     fail(

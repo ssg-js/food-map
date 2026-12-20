@@ -134,7 +134,7 @@ test("배포 설정 검사와 사용량 정책이 같은 한도 설정을 같은
   const base = {
     DEPLOYMENT_ENV: "local",
     EXTERNAL_API_MODE: "live",
-    PUBLIC_DATA_SERVICE_KEY: "fixture-public-data-key",
+    DATA_GO_KR_SERVICE_KEY: "fixture-public-data-key",
     NEXT_PUBLIC_NAVER_MAP_KEY_ID: "fixture-naver-key-id",
   };
   const samples: Record<string, string>[] = [

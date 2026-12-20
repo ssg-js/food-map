@@ -10,7 +10,7 @@ export function externalMode(): ExternalMode {
 /** live 모드의 공공데이터 서비스 키. mock 모드는 키가 필요 없다. */
 export function storeServiceKey(): string | undefined {
   if (externalMode() === "mock") return "mock";
-  return process.env.PUBLIC_DATA_SERVICE_KEY?.trim() || undefined;
+  return process.env.DATA_GO_KR_SERVICE_KEY?.trim() || undefined;
 }
 
 /** 모의 가게의 업종. 검색어(일식·양식·한식)로 찾을 수 있게 한다. */
