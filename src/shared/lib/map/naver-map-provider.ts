@@ -93,8 +93,9 @@ export class NaverMapProvider implements IMapProvider {
     this.map = new api.Map(container, {
       center: toNaverLatLng(api, options.center),
       zoom: options.zoom,
-      minZoom: options.minZoom,
-      maxZoom: options.maxZoom,
+      // 값이 없는 키를 undefined로 넘기면 네이버 지도의 확대 수준이 null이 되어 빈 지도가 된다.
+      ...(options.minZoom === undefined ? {} : { minZoom: options.minZoom }),
+      ...(options.maxZoom === undefined ? {} : { maxZoom: options.maxZoom }),
       zoomControl: false,
       mapDataControl: false,
       scaleControl: false,
