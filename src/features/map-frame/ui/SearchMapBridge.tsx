@@ -68,7 +68,7 @@ export function SearchMapBridge({ mode }: { mode: "mock" | "live" }) {
         mode={mode}
         points={points}
         activeId={state.activeId}
-        fitToPoints={false}
+        fitToPoints={!!state.fitPoints}
         onViewportChange={bounds}
         onSelect={(id) => emit({ type: "select", id })}
         onHover={(id) => emit({ type: "hover", id })}

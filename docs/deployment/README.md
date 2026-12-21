@@ -70,6 +70,8 @@ Prisma CLI는 개발/빌드 도구 의존성으로 분리했다. migration·clie
 
 가게 인덱스(공공데이터 CSV)는 `npm run stores:import`로 적재한다. 기본은 로컬 DB만 허용하고, 운영 DB는 승인된 절차에서 `--allow-remote`로 실행한다. 분기마다 시도 전체 CSV로 다시 적재한다. 절차와 주의는 `docs/features/store-index.md`.
 
+가게를 적재한 뒤에는 지명 검색용 지역표를 다시 만든다: `npm run regions:build`(운영 DB는 `-- --allow-remote`). 지하철역은 도시철도 역사 CSV를 `--stations 파일`로 함께 넣는다. 역 CSV는 바꿀 때만 넣으면 되고, 가게로 만드는 구·동·도로 지역만 다시 만들 때는 역이 그대로 남는다. 지역표가 비어 있어도 검색은 지도 범위 검색으로 동작한다. 절차는 `docs/features/place-name-search.md`.
+
 운영에서는 `prisma migrate dev`, `db push`, `migrate reset`을 사용하지 않는다. `scripts/migrate-local.mjs`와 `backup-before-personal.mjs`는 과거 로컬 전용 도구다. 특히 과거 JSON 백업은 User/Session/Account/RecoveryKey를 포함하는 전체 복구 백업이 아니다.
 
 관리형 DB의 자동 백업/PITR 또는 암호화된 전체 `pg_dump`를 준비하고, **별도 DB**에서 복원 후 사용자·맛집·카테고리·연결·복구 키 해시·예산이 유지되는지 검사한다. 원본 DB에 복원하지 않는다. 복원 파일·스토리지 접근 권한, 보관·파기 기간과 담당자를 기록한다. 이번 환경에는 pg_dump/pg_restore가 없고 실제 클라우드 복원은 수행하지 않았다.

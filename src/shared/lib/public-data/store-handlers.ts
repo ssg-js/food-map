@@ -2,8 +2,11 @@ import {
   SEARCH_RESULT_LIMIT,
   inViewport,
   validViewport,
+  type MapCoordinate,
   type MapViewport,
   type Place,
+  type PlaceSearchResult,
+  type SearchArea,
 } from "@food-map/registration";
 import type { StoreIndex } from "./store-index";
 import {
@@ -11,6 +14,7 @@ import {
   matchRank,
   parseSearchQuery,
   viewportCenter,
+  type SearchQuery,
 } from "./store-search";
 import { SearchBlockedError } from "../api-usage/blocked-error";
 import {
@@ -133,6 +137,47 @@ const squaredDistance = (
  * - 그 밖의 지역: 공공데이터에는 상호명 검색이 없으므로 지도 사각형 안의 음식점을 받아 서버에서 거른다.
  * 두 경로 모두 검색어의 모든 단어를 포함하는 가게를 상호명 일치 → 지도 중심과 가까운 순서로 돌려준다(store-search.ts).
  */
+/**
+ * 검색어에서 지명을 찾아 검색 범위를 정한다. docs/features/place-name-search.md
+ * - 지명 단어는 위치로 쓰고 검색어에서 뺀다("성수동 짬뽕" → 성수동 범위에서 "짬뽕").
+ * - here(현 지도에서 검색)면 지명 단어만 빼고 지금 지도 범위에서 찾는다.
+ * - 지역표를 읽지 못하면 지명 없이 지금처럼 지도 범위에서 찾는다(검색 자체는 막지 않는다).
+ */
+async function resolvePlaceName(
+  query: SearchQuery,
+  viewport: MapViewport,
+  here: boolean,
+  index: StoreIndex | undefined,
+): Promise<{ query: SearchQuery; area?: SearchArea; center: MapCoordinate }> {
+  const center = viewportCenter(viewport);
+  if (!index || !query.terms.length) return { query, center };
+  let found: Awaited<ReturnType<StoreIndex["findRegion"]>> = null;
+  try {
+    found = await index.findRegion(query.terms, center);
+  } catch (error) {
+    logIndexFailure("region", error);
+  }
+  if (!found) return { query, center };
+  const terms = query.terms.filter((t) => t !== found.term);
+  const rest: SearchQuery = { terms, key: terms.join("") };
+  if (here) return { query: rest, center };
+  const { region } = found;
+  return {
+    query: rest,
+    center: { latitude: region.latitude, longitude: region.longitude },
+    area: {
+      name: region.name,
+      kind: region.kind,
+      bounds: {
+        south: region.south,
+        west: region.west,
+        north: region.north,
+        east: region.east,
+      },
+    },
+  };
+}
+
 export async function handlePlaceSearch(
   request: Request,
   deps: StoreDependencies,
@@ -147,12 +192,23 @@ export async function handlePlaceSearch(
       { message: "지도의 검색 범위를 확인해주세요.", code: "INVALID_VIEWPORT" },
       400,
     );
-  const query = parseSearchQuery(q);
+  const here = url.searchParams.get("here") === "1";
+  const { query, area, center } = await resolvePlaceName(
+    parseSearchQuery(q),
+    viewport,
+    here,
+    deps.index,
+  );
+  const bounds = area?.bounds ?? viewport;
+  const result = (items: Place[]): PlaceSearchResult =>
+    area ? { items, area } : { items };
   if (deps.index) {
     try {
-      if (await deps.index.covers(viewport))
+      if (await deps.index.covers(bounds))
         return reply(
-          await deps.index.search(query, viewport, SEARCH_RESULT_LIMIT),
+          result(
+            await deps.index.search(query, bounds, SEARCH_RESULT_LIMIT, center),
+          ),
         );
     } catch (error) {
       logIndexFailure("search", error);
@@ -174,10 +230,10 @@ export async function handlePlaceSearch(
         deps.fetcher,
         "storeListInRectangle",
         {
-          minx: viewport.west,
-          maxx: viewport.east,
-          miny: viewport.south,
-          maxy: viewport.north,
+          minx: bounds.west,
+          maxx: bounds.east,
+          miny: bounds.south,
+          maxy: bounds.north,
           indsLclsCd: FOOD_CATEGORY_CODE,
           numOfRows: STORE_PAGE_SIZE,
           pageNo: page,
@@ -197,13 +253,13 @@ export async function handlePlaceSearch(
       stores.push(...items);
       if (items.length < STORE_PAGE_SIZE || stores.length >= totalCount) break;
     }
-    const middle = viewportCenter(viewport);
+    const middle = center;
     const places = stores
       .flatMap((store) => {
         const keys = publicStoreKeys(store);
         if (!matchesAllTerms(keys.searchKey, query.terms)) return [];
         const place = toPlace(store);
-        return place?.location && inViewport(place.location, viewport)
+        return place?.location && inViewport(place.location, bounds)
           ? [{ place, rank: matchRank(keys.nameKey, query.key) }]
           : [];
       })
@@ -214,7 +270,7 @@ export async function handlePlaceSearch(
       )
       .slice(0, SEARCH_RESULT_LIMIT)
       .map(({ place }) => place);
-    return reply(places);
+    return reply(result(places));
   } catch (error) {
     return failure(error, deps);
   }

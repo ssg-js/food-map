@@ -49,7 +49,7 @@ npm run test:integration
 `scripts/integration-test-run.mjs`가 실행한다.
 
 1. `tests/integration/api-usage.test.ts`: 새 스키마에 `prisma migrate deploy`로 최신 마이그레이션을 적용한 뒤 외부 API 사용량 정책을 확인한다(월 예산 없이 예약, 계정 한도 격리, 차단 시 무기록, 동시 요청, 잘못된 설정, 실패 기록).
-2. `tests/integration/store-index.test.ts`: 새 스키마에 최신 마이그레이션을 적용한 뒤 가게 인덱스 검색 SQL(범위·단어·상호 일치 정렬·비활성·LIKE 특수문자)과 같은 건물·적재 범위를 확인한다.
+2. `tests/integration/store-index.test.ts`: 새 스키마에 최신 마이그레이션을 적용한 뒤 가게 인덱스 검색 SQL(범위·단어·상호 일치 정렬·비활성·LIKE 특수문자)과 같은 건물·적재 범위, 지명 검색용 지역표(가게 좌표로 구·동·도로 만들기, 역 행, 같은 이름 고르기)를 확인한다.
 
 환경 변수(`USAGE_TEST_DATABASE_URL`, `STORE_TEST_DATABASE_URL`) 없이 파일을 직접 실행하면 테스트는 건너뛴다(skip).
 
@@ -105,6 +105,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 위치 권한 재요청 (`docs/features/location-permission.md`) | `location-permission.test.ts` | - | `default-location.spec.ts` |
 | 가게 변경 알림·반영 (`docs/features/store-changes.md`) | `store-changes.test.ts` | `store-changes.test.ts` | `store-changes.spec.ts` |
 | 검색 결과 한도 안내 (`docs/features/search-result-limit.md`) | `viewport-search.test.ts` | - | `viewport-search.spec.ts` |
+| 지명 검색 (`docs/features/place-name-search.md`) | `place-name-search.test.ts`, `store-index.test.ts`, `registration-api.test.ts` | `store-index.test.ts`(지역표 만들기·같은 이름 고르기·지역 안 검색) | `place-name-search.spec.ts` |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts`, `store-index.test.ts` | `store-index.test.ts` | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 어드민 접근 차단 (`docs/features/admin-access.md`) | - | - | `api-usage-admin.spec.ts`, `catalog.spec.ts` |
 | 운영자 2단계 확인(어드민 기기 패스키) (`docs/features/admin-passkey.md`) | `admin-passkey.test.ts` | - | `admin-passkey.spec.ts`(Chromium 가상 인증기, localhost 접속) |

@@ -26,7 +26,7 @@ test("API only returns results inside requested rectangle and rejects missing bo
     expect(r.status()).toBe(200);
     // 순서는 일치도와 지도 중심 거리로 정해진다. 여기서는 범위 안 결과만 확인한다.
     expect(
-      (await r.json()).map((p: { placeId: string }) => p.placeId).sort(),
+      (await r.json()).items.map((p: { placeId: string }) => p.placeId).sort(),
     ).toEqual([...ids].sort());
   }
 });
@@ -163,12 +163,14 @@ test("search results that reach the limit say more may exist and how to narrow t
   const LIMIT = 30;
   await page.route("**/api/places/search?*", (route) =>
     route.fulfill({
-      json: Array.from({ length: LIMIT }, (_, i) => ({
-        placeId: `limit-${i}`,
-        name: `한도 테스트 식당 ${i + 1}`,
-        address: "서울 성동구 성수동",
-        location: { latitude: 37.545 + i * 0.0001, longitude: 127.05 },
-      })),
+      json: {
+        items: Array.from({ length: LIMIT }, (_, i) => ({
+          placeId: `limit-${i}`,
+          name: `한도 테스트 식당 ${i + 1}`,
+          address: "서울 성동구 성수동",
+          location: { latitude: 37.545 + i * 0.0001, longitude: 127.05 },
+        })),
+      },
     }),
   );
   await page.goto("/map");

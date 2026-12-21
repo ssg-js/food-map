@@ -52,7 +52,7 @@ export function RegistrationWorkspace({
           apiKey={mapKey}
           showLocationMessage={!flow.submittedQuery && !onSavedTab}
           searchMode
-          fitPoints={onSavedTab}
+          fitPoints={onSavedTab || !!flow.searchArea}
           selectedPlace={flow.selectedPlace}
           points={onSavedTab ? saved.places : flow.search.data || []}
           onSelect={flow.selectPlace}

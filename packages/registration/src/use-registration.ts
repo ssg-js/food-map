@@ -15,8 +15,18 @@ import {
   type EditableCategoryKind,
   type RegistrationApiError,
 } from "./api";
-/** 후보 목록을 만드는 지도 범위 검색 요청 */
-type ResultRequest = { kind: "search"; query: string; viewport: MapViewport };
+/** 후보 목록을 만드는 지도 범위 검색 요청. here는 '현 지도에서 검색'(지명이 있어도 지금 지도에서 찾기) */
+type ResultRequest = {
+  kind: "search";
+  query: string;
+  viewport: MapViewport;
+  here?: boolean;
+};
+/**
+ * 지명 검색 뒤 지도가 그 지역으로 옮겨 가는 동안 들어오는 지도 범위는 '검색한 범위'로 받아들인다.
+ * 그러지 않으면 지도가 결과에 맞춰 움직이자마자 '현 지도에서 검색' 버튼이 떠 버린다.
+ */
+const AREA_SETTLE_MS = 1200;
 export function useRegistration(api: RegistrationApi, ownerId: string) {
   const queryClient = useQueryClient();
   const selectionVersion = useRef(0);
@@ -25,11 +35,11 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     null,
   );
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const setViewport = useCallback(
-    (v: MapViewport) =>
-      setArea((old) => (old && viewportKey(old) === viewportKey(v) ? old : v)),
-    [],
-  );
+  const settleUntil = useRef(0);
+  const setViewport = useCallback((v: MapViewport) => {
+    setArea((old) => (old && viewportKey(old) === viewportKey(v) ? old : v));
+    if (Date.now() < settleUntil.current) setSearchedViewport(v);
+  }, []);
   const viewportDirty = !!(
     viewport &&
     searchedViewport &&
@@ -142,11 +152,12 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   const searchMutation = useMutation({
     mutationKey: personalQueryKeys.registration(ownerId, "search"),
     mutationFn: (request: ResultRequest) =>
-      api.search(request.query, request.viewport),
+      api.search(request.query, request.viewport, { here: request.here }),
     retry: false,
     gcTime: 0,
-    onSuccess: (_items, request) => {
+    onSuccess: (result, request) => {
       setSearchedViewport(request.viewport);
+      settleUntil.current = result.area ? Date.now() + AREA_SETTLE_MS : 0;
       setHoveredId(null);
       selectionVersion.current++;
       setSelectedPlace(null);
@@ -166,6 +177,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
   });
   const search = {
     ...searchMutation,
+    /** 검색 결과 가게 목록 */
+    data: searchMutation.data?.items,
     isFetching: searchMutation.isPending,
     refetch: () => {
       if (searchMutation.isPending) return;
@@ -206,7 +219,12 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     if (!viewport || !submittedQuery || busy || searchMutation.isPending)
       return;
     setSearchNotice(null);
-    searchMutation.mutate({ kind: "search", query: submittedQuery, viewport });
+    searchMutation.mutate({
+      kind: "search",
+      query: submittedQuery,
+      viewport,
+      here: true,
+    });
   }
   function selectPlace(place: Place) {
     if (busy || search.isFetching || selectedPlace?.placeId === place.placeId)
@@ -357,6 +375,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     openCategory,
     validationMessage,
     search,
+    /** 검색어 속 지명으로 찾은 지역. 지도는 결과에 맞춰 이곳으로 옮긴다. */
+    searchArea: searchMutation.data?.area ?? null,
     categories,
     createCategory,
     save,

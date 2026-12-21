@@ -1,4 +1,5 @@
 import type { Place } from "./api";
+import { SEARCH_RESULT_LIMIT } from "./search-results";
 import {
   validViewport,
   type MapCoordinate,
@@ -12,6 +13,8 @@ export interface SearchMapState {
   title: string;
   points: Place[];
   activeId: string | null;
+  /** 핀이 바뀔 때 모두 보이게 지도를 맞출지. 지명으로 찾은 결과만 맞춘다(그 지역으로 지도를 옮긴다). */
+  fitPoints?: boolean;
 }
 export type SearchMapEvent =
   | { type: "map-ready" }
@@ -50,7 +53,8 @@ export function readMapState(value: unknown): SearchMapState | null {
     typeof value.title !== "string" ||
     value.title.length > 300 ||
     !Array.isArray(value.points) ||
-    value.points.length > 12 ||
+    value.points.length > SEARCH_RESULT_LIMIT ||
+    (value.fitPoints !== undefined && typeof value.fitPoints !== "boolean") ||
     !(
       value.activeId === null ||
       (typeof value.activeId === "string" && value.activeId.length <= 512)

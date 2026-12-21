@@ -3,6 +3,14 @@ import assert from "node:assert/strict";
 import { PrismaClient } from "@prisma/client";
 import { prismaStoreIndex } from "../../src/shared/lib/public-data/store-index";
 import {
+  rebuildStoreRegions,
+  replaceRegions,
+} from "../../src/shared/lib/public-data/region-build";
+import {
+  stationColumns,
+  stationFromCells,
+} from "../../src/shared/lib/public-data/search-region";
+import {
   parseSearchQuery,
   storeSearchKeys,
 } from "../../src/shared/lib/public-data/store-search";
@@ -129,6 +137,149 @@ test(
       });
       // 적재 범위는 잠깐 캐시하므로 새 인덱스로 확인한다.
       assert.equal(await prismaStoreIndex(db).covers(area), true);
+
+      // 지명 검색: 가게 좌표로 구·동·도로 지역을 만들고, 역은 CSV 행으로 넣는다.
+      // 성수동(성동구) 가게 5곳, 같은 이름 '신사동'이 강남구·은평구 두 곳에 있다.
+      const seongsu = { latitude: 37.5445, longitude: 127.0557 };
+      const regionStore = (
+        id: string,
+        dongName: string,
+        sigunguCode: string,
+        address: string,
+        at: { latitude: number; longitude: number },
+        i: number,
+      ) => ({
+        id,
+        name: `지역가게${id}`,
+        sidoCode: "11",
+        sigunguCode,
+        dongName,
+        address,
+        latitude: at.latitude + i / 10_000,
+        longitude: at.longitude + i / 10_000,
+        active: true,
+        sourceMonth: "202609",
+        importedAt: new Date(),
+        ...storeSearchKeys({ name: `지역가게${id}` }),
+      });
+      const sinsaGangnam = { latitude: 37.5163, longitude: 127.0203 };
+      const sinsaEunpyeong = { latitude: 37.5986, longitude: 126.9105 };
+      await db.store.createMany({
+        data: [
+          ...[0, 1, 2].map((i) =>
+            regionStore(
+              `ss1-${i}`,
+              "성수1가1동",
+              "11200",
+              "서울특별시 성동구 성수이로 1",
+              seongsu,
+              i,
+            ),
+          ),
+          ...[3, 4].map((i) =>
+            regionStore(
+              `ss2-${i}`,
+              "성수2가3동",
+              "11200",
+              "서울특별시 성동구 성수이로 2",
+              seongsu,
+              i,
+            ),
+          ),
+          ...[0, 1, 2].map((i) =>
+            regionStore(
+              `sg-${i}`,
+              "신사동",
+              "11680",
+              "서울특별시 강남구 도산대로 1",
+              sinsaGangnam,
+              i,
+            ),
+          ),
+          ...[0, 1, 2].map((i) =>
+            regionStore(
+              `se-${i}`,
+              "신사1동",
+              "11380",
+              "서울특별시 은평구 은평로 1",
+              sinsaEunpyeong,
+              i,
+            ),
+          ),
+          regionStore(
+            "짬뽕",
+            "성수1가1동",
+            "11200",
+            "서울특별시 성동구 성수이로 3",
+            seongsu,
+            5,
+          ),
+        ].map((row) =>
+          row.id === "짬뽕"
+            ? {
+                ...row,
+                name: "성수 짬뽕집",
+                ...storeSearchKeys({ name: "성수 짬뽕집" }),
+              }
+            : row,
+        ),
+      });
+      const counts = await rebuildStoreRegions(db);
+      assert.ok(counts.dong >= 3, "성수동·신사동(강남)·신사동(은평)");
+      const station = stationFromCells(
+        ["강남", "2호선", "37.4979", "127.0276"],
+        stationColumns(["역사명", "노선명", "역위도", "역경도"]),
+      );
+      assert.ok(station);
+      await replaceRegions(db, ["STATION"], [station]);
+      // 역은 따로 넣으므로 가게로 다시 만들어도 남는다.
+      await rebuildStoreRegions(db);
+
+      const regions = prismaStoreIndex(db);
+      const seongsuDong = await regions.findRegion(["성수동", "짬뽕"], seongsu);
+      assert.equal(seongsuDong?.term, "성수동");
+      assert.equal(seongsuDong?.region.kind, "DONG");
+      assert.equal(
+        seongsuDong?.region.storeCount,
+        6,
+        "성수1가1동과 성수2가3동을 합친다",
+      );
+      assert.equal(
+        (await regions.findRegion(["신사동"], sinsaEunpyeong))?.region.scope,
+        "11380",
+        "같은 이름이면 지도 중심에 가까운 쪽",
+      );
+      assert.equal(
+        (await regions.findRegion(["신사동"], sinsaGangnam))?.region.scope,
+        "11680",
+      );
+      assert.equal(
+        (await regions.findRegion(["성동구"], seongsu))?.region.kind,
+        "SIGUNGU",
+      );
+      assert.equal(
+        (await regions.findRegion(["성수이로"], seongsu))?.region.kind,
+        "ROAD",
+      );
+      assert.equal(
+        (await regions.findRegion(["강남"], seongsu))?.region.name,
+        "강남역",
+        "별칭",
+      );
+      assert.equal(await regions.findRegion(["짬뽕"], seongsu), null);
+
+      // 찾은 동 범위에서 나머지 단어로 검색한다(지금 지도가 다른 곳이어도).
+      const region = seongsuDong!.region;
+      const found = await regions.search(
+        parseSearchQuery("짬뽕"),
+        region,
+        30,
+        region,
+      );
+      assert.deepEqual(
+        found.map((p) => p.placeId),
+        ["짬뽕"],
+      );
     } finally {
       await db.$executeRawUnsafe(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
       await db.$disconnect();

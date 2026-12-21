@@ -168,8 +168,9 @@ export function PlaceRegistrationPanel({
                     </button>
                   </div>
                   <p className="field-help" id="search-help">
-                    {MIN_SEARCH_LENGTH}자 이상 입력한 뒤 현재 지도 범위에서
-                    검색해주세요.
+                    {MIN_SEARCH_LENGTH}자 이상 입력하면 현재 지도 범위에서
+                    찾아요. 동네·역 이름을 함께 쓰면 그곳에서 찾아요(예: 성수동
+                    짬뽕).
                   </p>
                 </form>
                 <div
@@ -209,10 +210,16 @@ export function PlaceRegistrationPanel({
                   )}
                   {flow.resultsVisible &&
                     flow.search.isSuccess &&
+                    flow.search.data &&
                     !flow.search.isFetching && (
                       <>
                         <div className="section-heading">
                           <h2>
+                            {flow.searchArea && (
+                              <em className="search-area">
+                                {`${flow.searchArea.name} 주변 `}
+                              </em>
+                            )}
                             검색 결과 <span>{flow.search.data.length}곳</span>
                           </h2>
                           <span className="small-muted">
