@@ -31,6 +31,7 @@
     "test:integration": "node scripts/integration-test-run.mjs",
     "db:migrate:local": "node scripts/migrate-local.mjs",
     "stores:import": "node --import tsx scripts/import-stores.ts",
+    "regions:build": "node --import tsx scripts/build-search-regions.ts",
     "admin:reset-passkeys": "node scripts/reset-admin-passkeys.mjs",
     "check:deployment": "node scripts/check-deployment.mjs",
     "check:deployment:production": "node scripts/check-deployment.mjs --production",

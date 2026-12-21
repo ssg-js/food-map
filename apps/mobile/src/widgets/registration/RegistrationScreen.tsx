@@ -362,10 +362,12 @@ export function RegistrationScreen() {
             )}
             {flow.resultsVisible &&
               flow.search.isSuccess &&
+              flow.search.data &&
               !flow.search.isFetching && (
                 <View style={s.results}>
                   <View style={s.sectionHeading}>
                     <Text style={s.sectionTitle}>
+                      {flow.searchArea ? `${flow.searchArea.name} 주변 ` : ""}
                       검색 결과{" "}
                       <Text style={s.activeText}>
                         {flow.search.data.length}곳

@@ -23,6 +23,7 @@ import {
   recordToPlace,
   type StoreIndex,
 } from "../../src/shared/lib/public-data/store-index";
+import type { RegionRow } from "../../src/shared/lib/public-data/search-region";
 import { flattenRestaurant } from "../../src/shared/lib/catalog";
 import {
   handleBuildingStores,
@@ -303,6 +304,7 @@ function fakeIndex(over: Partial<StoreIndex> = {}) {
       calls.building.push(id);
       return [place];
     },
+    findRegion: async () => null,
     ...over,
   };
   return { index, calls };
@@ -338,13 +340,87 @@ test("검색: 적재된 지역이면 DB에서 찾고 외부 호출·사용량 �
     deps,
   );
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), [place]);
+  assert.deepEqual(await response.json(), { items: [place] });
   assert.deepEqual(indexCalls.search[0], [
     { terms: ["성수", "김밥"], key: "성수김밥" },
     area,
     SEARCH_RESULT_LIMIT,
+    {
+      latitude: (area.south + area.north) / 2,
+      longitude: (area.west + area.east) / 2,
+    },
   ]);
   assert.deepEqual(calls, { reserved: 0, fetched: 0 });
+});
+
+const seongsuDong: RegionRow = {
+  nameKey: "성수동",
+  name: "성수동",
+  kind: "DONG",
+  scope: "11200",
+  latitude: 37.5445,
+  longitude: 127.0557,
+  south: 37.535,
+  west: 127.04,
+  north: 37.555,
+  east: 127.07,
+  storeCount: 1200,
+};
+
+test("검색: 지명이 있으면 그 지역에서 나머지 단어로 찾고, 찾은 지역을 함께 돌려준다", async () => {
+  const { index, calls } = fakeIndex({
+    findRegion: async (terms) =>
+      terms.includes("성수동") ? { term: "성수동", region: seongsuDong } : null,
+  });
+  const { deps } = apiDeps(index);
+  const response = await handlePlaceSearch(searchRequest("성수동 짬뽕"), deps);
+  assert.deepEqual(await response.json(), {
+    items: [place],
+    area: {
+      name: "성수동",
+      kind: "DONG",
+      bounds: { south: 37.535, west: 127.04, north: 37.555, east: 127.07 },
+    },
+  });
+  assert.deepEqual(calls.search[0], [
+    { terms: ["짬뽕"], key: "짬뽕" },
+    { south: 37.535, west: 127.04, north: 37.555, east: 127.07 },
+    SEARCH_RESULT_LIMIT,
+    { latitude: 37.5445, longitude: 127.0557 },
+  ]);
+});
+
+test("검색: 현 지도에서 검색(here)은 지명 단어만 빼고 지금 지도에서 찾는다", async () => {
+  const { index, calls } = fakeIndex({
+    findRegion: async () => ({ term: "성수동", region: seongsuDong }),
+  });
+  const { deps } = apiDeps(index);
+  const response = await handlePlaceSearch(
+    new Request(
+      `http://localhost/api/places/search?${new URLSearchParams({ q: "성수동 짬뽕", bounds: JSON.stringify(area), here: "1" })}`,
+    ),
+    deps,
+  );
+  assert.deepEqual(await response.json(), { items: [place] });
+  assert.deepEqual(calls.search[0]?.slice(0, 2), [
+    { terms: ["짬뽕"], key: "짬뽕" },
+    area,
+  ]);
+});
+
+test("검색: 지역표를 읽지 못해도 검색은 지금 지도 범위로 계속한다", async () => {
+  const { index, calls } = fakeIndex({
+    findRegion: async () => {
+      throw new Error("db down");
+    },
+  });
+  const { deps } = apiDeps(index);
+  const response = await handlePlaceSearch(searchRequest("성수동 짬뽕"), deps);
+  assert.equal(response.status, 200);
+  assert.deepEqual(calls.search[0]?.slice(0, 2), [
+    { terms: ["성수동", "짬뽕"], key: "성수동짬뽕" },
+    area,
+  ]);
 });
 
 test("검색: 적재되지 않은 지역은 공공데이터 API로 찾고, DB 오류는 503으로 알린다", async () => {

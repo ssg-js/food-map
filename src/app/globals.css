@@ -264,6 +264,10 @@ button:disabled[aria-pressed="true"] {
   color: var(--primary);
   margin-left: 3px;
 }
+/* 지명으로 찾은 지역 이름. 예: 성수동 주변 검색 결과 */
+.section-heading h2 .search-area {
+  font-style: normal;
+}
 .small-muted {
   color: var(--muted);
   font-size: 11px;

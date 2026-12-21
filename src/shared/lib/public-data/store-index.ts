@@ -1,6 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
-import type { MapViewport, Place } from "@food-map/registration";
+import type { MapCoordinate, MapViewport, Place } from "@food-map/registration";
 import { prisma } from "../prisma";
+import { pickRegion, regionKeysFor, type RegionRow } from "./search-region";
 import {
   MatchRank,
   viewportCenter,
@@ -16,12 +17,18 @@ import {
 export interface StoreIndex {
   /** 지도 범위가 적재된 지역 안인지 */
   covers(viewport: MapViewport): Promise<boolean>;
-  /** 범위 안에서 검색어를 모두 포함하는 가게. 상호명 일치 → 지도 중심과의 거리 순 */
+  /** 범위 안에서 검색어를 모두 포함하는 가게. 상호명 일치 → 기준점(기본은 범위 중심)과의 거리 순 */
   search(
     query: SearchQuery,
     viewport: MapViewport,
     limit: number,
+    center?: MapCoordinate,
   ): Promise<Place[]>;
+  /** 검색어 단어 중 처음으로 지명(지역표)에 해당하는 단어와 그 지역. 같은 이름이면 center에 가까운 곳 */
+  findRegion(
+    terms: readonly string[],
+    center: MapCoordinate,
+  ): Promise<{ term: string; region: RegionRow } | null>;
   /** 같은 건물(건물관리번호)의 가게 */
   inBuilding(buildingId: string, limit: number): Promise<Place[]>;
 }
@@ -83,8 +90,7 @@ export function prismaStoreIndex(db: PrismaClient = prisma): StoreIndex {
       return viewportCovered(viewport, await areas());
     },
 
-    async search(query, viewport, limit) {
-      const center = viewportCenter(viewport);
+    async search(query, viewport, limit, center = viewportCenter(viewport)) {
       const termConditions = query.terms.map(
         (term) =>
           Prisma.sql`AND "searchKey" LIKE ${`%${escapeLike(term)}%`} ESCAPE '\\'`,
@@ -111,6 +117,28 @@ export function prismaStoreIndex(db: PrismaClient = prisma): StoreIndex {
           "id"
         LIMIT ${limit}`;
       return rows.map(recordToPlace);
+    },
+
+    async findRegion(terms, center) {
+      const keys = [...new Set(terms.flatMap(regionKeysFor))];
+      if (!keys.length) return null;
+      const rows = await db.searchRegion.findMany({
+        where: { nameKey: { in: keys } },
+        select: {
+          nameKey: true,
+          name: true,
+          kind: true,
+          scope: true,
+          latitude: true,
+          longitude: true,
+          south: true,
+          west: true,
+          north: true,
+          east: true,
+          storeCount: true,
+        },
+      });
+      return pickRegion(terms, rows, center);
     },
 
     async inBuilding(buildingId, limit) {

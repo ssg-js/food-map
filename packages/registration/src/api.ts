@@ -1,4 +1,4 @@
-import type { MapViewport } from "./viewport";
+import { validViewport, type MapViewport } from "./viewport";
 import { sessionHeaders } from "./session";
 /** 가게 정보. 출처는 공공데이터(소상공인시장진흥공단 상가(상권)정보)다. */
 export interface Place {
@@ -15,6 +15,18 @@ export interface Place {
   buildingId?: string;
   buildingName?: string;
   floor?: string;
+}
+/** 검색어 속 지명으로 찾은 지역. 이 범위에서 검색했고, 화면은 지도를 이곳으로 옮긴다. docs/features/place-name-search.md */
+export interface SearchArea {
+  /** 화면에 보여줄 이름. 예: 성수동, 강남역 */
+  name: string;
+  kind: "SIGUNGU" | "DONG" | "ROAD" | "STATION";
+  bounds: MapViewport;
+}
+/** 장소 검색 응답. 지명이 없으면 area가 없고, 요청한 지도 범위에서 찾은 결과다. */
+export interface PlaceSearchResult {
+  items: Place[];
+  area?: SearchArea;
 }
 /** 화면에 표시하는 가게 정보 출처 */
 export const PLACE_DATA_CREDIT = "소상공인시장진흥공단 상가(상권)정보";
@@ -84,6 +96,14 @@ function isPlace(value: unknown): value is Place {
     typeof value.placeId === "string" &&
     typeof value.name === "string" &&
     typeof value.address === "string"
+  );
+}
+function isSearchArea(value: unknown): value is SearchArea {
+  return (
+    record(value) &&
+    typeof value.name === "string" &&
+    ["SIGUNGU", "DONG", "ROAD", "STATION"].includes(String(value.kind)) &&
+    validViewport(value.bounds)
   );
 }
 function isRestaurant(value: unknown): value is Restaurant {
@@ -167,16 +187,32 @@ export function createRegistrationApi(
     }
   }
   return {
-    async search(query: string, viewport?: MapViewport): Promise<Place[]> {
+    /**
+     * 지도 범위에서 장소를 찾는다. 검색어에 지명이 있으면 서버가 그 지역에서 찾고 area로 알려준다.
+     * here가 true면(현 지도에서 검색) 지명이 있어도 지금 지도 범위에서 찾는다.
+     */
+    async search(
+      query: string,
+      viewport?: MapViewport,
+      options: { here?: boolean } = {},
+    ): Promise<PlaceSearchResult> {
       const trimmed = query.trim();
       if (trimmed.length < MIN_SEARCH_LENGTH)
         throw new Error(`검색어를 ${MIN_SEARCH_LENGTH}자 이상 입력해주세요.`);
       const body = await request(
-        `/api/places/search?${new URLSearchParams({ q: trimmed, ...(viewport ? { bounds: JSON.stringify(viewport) } : {}) })}`,
+        `/api/places/search?${new URLSearchParams({ q: trimmed, ...(viewport ? { bounds: JSON.stringify(viewport) } : {}), ...(options.here ? { here: "1" } : {}) })}`,
       );
-      if (!Array.isArray(body) || !body.every(isPlace))
+      if (
+        !record(body) ||
+        !Array.isArray(body.items) ||
+        !body.items.every(isPlace) ||
+        (body.area !== undefined && !isSearchArea(body.area))
+      )
         throw new Error("장소 검색 응답을 확인하지 못했어요.");
-      return body;
+      return {
+        items: body.items,
+        ...(body.area ? { area: body.area as SearchArea } : {}),
+      };
     },
     /** Place ID로 장소 하나의 표시 정보를 조회한다. 서버가 외부 API 사용량을 예약한다. */
     /** 같은 건물(건물관리번호)에 있는 음식점 */

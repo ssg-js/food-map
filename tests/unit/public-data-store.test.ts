@@ -180,7 +180,7 @@ test("검색: 지도 사각형의 음식점을 받아 검색어를 모두 포함
   assert.equal(response.status, 200);
   assert.match(response.headers.get("cache-control")!, /no-store/);
   assert.deepEqual(
-    (await response.json()).map((p: Place) => p.placeId),
+    (await response.json()).items.map((p: Place) => p.placeId),
     ["near", "far"],
   );
   assert.equal(calls.reserved, 1);
@@ -213,7 +213,7 @@ test("검색: 여러 페이지를 받고 결과 수를 제한하며, 범위가 �
   ).json();
   assert.equal(calls.urls.length, 2);
   assert.equal(calls.reserved, 2, "외부 호출마다 사용량을 예약한다");
-  assert.equal(result.length, SEARCH_RESULT_LIMIT);
+  assert.equal(result.items.length, SEARCH_RESULT_LIMIT);
 
   const { deps: wide, calls: wideCalls } = deps(async () =>
     json([store()], MAX_SEARCH_PAGES * 1000 + 1),
@@ -319,10 +319,10 @@ test("같은 건물: 건물관리번호로 음식점만 조회한다", async () 
 test("모의 제공자는 공공데이터 응답 모양으로 모의 가게를 돌려주고 외부로 나가지 않는다", async () => {
   const { deps: d } = deps(mockStoreFetch);
   const search = await handlePlaceSearch(searchRequest("맛집"), d);
-  assert.deepEqual((await search.json()).map((p: Place) => p.placeId).sort(), [
-    "mock-seongsu-cutlet",
-    "mock-seongsu-pasta",
-  ]);
+  assert.deepEqual(
+    (await search.json()).items.map((p: Place) => p.placeId).sort(),
+    ["mock-seongsu-cutlet", "mock-seongsu-pasta"],
+  );
   const cutlet = mockPlaces.find((p) => p.placeId === "mock-seongsu-cutlet")!;
   const details = await handlePlaceDetails(
     new Request("http://x"),

@@ -20,12 +20,35 @@ test("native base URL, Unicode query and contract are preserved", async () => {
   let requested = "";
   const api = createRegistrationApi("http://10.0.2.2:3000/", async (input) => {
     requested = String(input);
-    return Response.json([{ placeId: "a", name: "국수", address: "서울" }]);
+    return Response.json({
+      items: [{ placeId: "a", name: "국수", address: "서울" }],
+    });
   });
-  const places = await api.search(" 성수 국수 ");
+  const result = await api.search(" 성수 국수 ");
   assert.equal(new URL(requested).origin, "http://10.0.2.2:3000");
   assert.equal(new URL(requested).searchParams.get("q"), "성수 국수");
-  assert.equal(places[0].placeId, "a");
+  assert.equal(new URL(requested).searchParams.get("here"), null);
+  assert.equal(result.items[0].placeId, "a");
+  assert.equal(result.area, undefined);
+});
+test("search keeps the searched area and sends here only for search-this-map", async () => {
+  let requested = "";
+  const area = {
+    name: "성수동",
+    kind: "DONG",
+    bounds: { south: 37.53, west: 127.04, north: 37.55, east: 127.07 },
+  };
+  const api = createRegistrationApi("", async (input) => {
+    requested = String(input);
+    return Response.json({ items: [], area });
+  });
+  assert.deepEqual((await api.search("성수동 짬뽕")).area, area);
+  await api.search("성수동 짬뽕", area.bounds, { here: true });
+  assert.equal(new URL(requested, "http://x").searchParams.get("here"), "1");
+  const broken = createRegistrationApi("", async () =>
+    Response.json({ items: [], area: { name: "성수동", kind: "CITY" } }),
+  );
+  await assert.rejects(broken.search("성수동"), /응답/);
 });
 test("invalid payloads are rejected rather than rendered", async () => {
   const api = createRegistrationApi("", async () =>

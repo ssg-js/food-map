@@ -43,6 +43,7 @@ export function useSearchMap(flow: RegistrationController) {
         (located ? "현재 위치" : "기본 지도 · 서울시청"),
       points: flow.search.data || [],
       activeId: flow.hoveredId ?? flow.selectedPlace?.placeId ?? null,
+      fitPoints: !!flow.searchArea,
     }),
     [
       center,
@@ -50,6 +51,7 @@ export function useSearchMap(flow: RegistrationController) {
       located,
       flow.selectedPlace,
       flow.search.data,
+      flow.searchArea,
       flow.hoveredId,
     ],
   );

@@ -91,6 +91,8 @@
 - 로컬 Prisma dev DB(내장형)는 전국 적재 중 인천 파일에서 메모리 부족으로 멈췄다. 큰 적재는 일반 PostgreSQL이나 운영 DB에서 한다.
 - 측정 예정: 검색 응답 시간(평균, P95).
 
+지명 검색(2026-12-22): 적재한 가게 좌표로 구·동·도로 지역표(`SearchRegion`)를 만든다. 가게를 다시 적재한 뒤 `npm run regions:build`를 실행한다. `docs/features/place-name-search.md`
+
 # Retrospective
 
 - 적재 범위를 사각형으로 판단하는 것은 단순하지만 부정확하다. 수도권처럼 붙어 있는 지역을 함께 적재하는 것으로 시작하고, 문제가 되면 시군구 단위 범위로 좁힌다.
