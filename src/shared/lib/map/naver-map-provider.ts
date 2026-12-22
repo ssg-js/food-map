@@ -98,7 +98,10 @@ export class NaverMapProvider implements IMapProvider {
       ...(options.maxZoom === undefined ? {} : { maxZoom: options.maxZoom }),
       zoomControl: false,
       mapDataControl: false,
-      scaleControl: false,
+      // 네이버 지도처럼 현재 확대 수준의 실제 거리(예: 100m)를 막대로 보인다.
+      // 오른쪽 아래는 '현재 위치 표시' 버튼 자리라 네이버 로고가 있는 왼쪽 아래에 둔다.
+      scaleControl: true,
+      scaleControlOptions: { position: api.Position.BOTTOM_LEFT },
       mapTypeControl: false,
     });
     this.bindMapEvents();

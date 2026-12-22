@@ -102,6 +102,7 @@ function fakeNaver(onPan: () => void = () => {}) {
         public y: number,
       ) {}
     },
+    Position: { BOTTOM_LEFT: 10 },
     Event: {
       addListener() {
         state.listeners++;
@@ -227,6 +228,11 @@ test("지도를 만들 때 정하지 않은 확대 한계는 옵션 키 자체�
     });
     assert.equal("minZoom" in state.options[0], false);
     assert.equal("maxZoom" in state.options[0], false);
+    // 축척 막대는 켜고, '현재 위치 표시' 버튼과 겹치지 않게 왼쪽 아래에 둔다.
+    assert.equal(state.options[0].scaleControl, true);
+    assert.deepEqual(state.options[0].scaleControlOptions, {
+      position: api.Position.BOTTOM_LEFT,
+    });
     provider.destroy();
     await provider.initialize({} as HTMLElement, {
       center: { latitude: 37, longitude: 127 },
