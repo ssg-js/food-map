@@ -43,6 +43,8 @@ export function MapFrame({
       ref={frame}
       source={source}
       style={{ flex: 1 }}
+      // 지도 페이지 전체가 확대·축소되지 않게 한다(지도는 자체 제스처로 확대). Android WebView 설정.
+      setBuiltInZoomControls={false}
       originWhitelist={[new URL(apiBaseUrl).origin]}
       onShouldStartLoadWithRequest={(request) => {
         try {

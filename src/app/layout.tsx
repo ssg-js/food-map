@@ -15,6 +15,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // 화면 전체 확대·축소를 막는다(지도는 자체 제스처로 확대한다). 입력칸을 누를 때 iOS가 화면을 키우는 것도 막는다.
+  // docs/troubleshooting/2026-12-22-disable-page-zoom.md
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   // 상단 상태 표시줄을 흰 머리글과 같은 색으로 맞춘다.
   themeColor: "#ffffff",

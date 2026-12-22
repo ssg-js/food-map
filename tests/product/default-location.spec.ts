@@ -29,6 +29,16 @@ test("map automatically centers on granted user location", async ({
   await expect(page.locator(".map-toast")).toHaveClass(/is-hidden/, {
     timeout: 6000,
   });
+  // 화면 전체 확대·축소는 막고, 지도만 자체 제스처로 확대한다.
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /maximum-scale=1.*user-scalable=no/,
+  );
+  expect(
+    await page.evaluate(
+      () => getComputedStyle(document.documentElement).touchAction,
+    ),
+  ).toBe("pan-x pan-y");
 });
 test("permission denial keeps fallback map and retry available", async ({
   page,

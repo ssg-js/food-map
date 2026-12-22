@@ -111,6 +111,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 어드민 접근 차단 (`docs/features/admin-access.md`) | - | - | `api-usage-admin.spec.ts`, `catalog.spec.ts` |
 | 운영자 2단계 확인(어드민 기기 패스키) (`docs/features/admin-passkey.md`) | `admin-passkey.test.ts` | - | `admin-passkey.spec.ts`(Chromium 가상 인증기, localhost 접속) |
 | 누름·기다림 피드백 (`docs/features/press-feedback.md`) | - | - | 제품 테스트 전체(버튼 기다림 중 다시 누르기 막힘 포함), 화면 실측 |
+| 화면 확대·축소 막기 (`docs/troubleshooting/2026-12-22-disable-page-zoom.md`) | - | - | `tests/product/default-location.spec.ts`(viewport·touch-action), 실기기 확인 |
 | 서비스/관리자 전환 토글·계정 메뉴, 권한 enum (`docs/features/admin-entry.md`) | `account-role.test.ts` | - | `admin-entry.spec.ts`, `frontend-readiness.spec.ts`(계정 메뉴로 로그아웃) |
 | 공개 회원가입 (`docs/features/account-signup.md`) | `account-signup.test.ts` | - | `account-signup.spec.ts`, `catalog.spec.ts`(Better Auth 기본 가입 엔드포인트 404) |
 | 계정·보안·복구 | `same-origin.test.ts`, `frontend-readiness.test.ts` | - | `account-security.spec.ts`, `mobile-ui/frontend-session.spec.ts` |
