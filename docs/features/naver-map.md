@@ -15,6 +15,7 @@
 - 핀은 HTML 마커로 그린다. 강조할 때는 아이콘과 zIndex만 바꾸고 카메라를 움직이거나 마커를 다시 만들지 않는다(기존 Google 동작과 같음).
 - **지도의 장소 아이콘을 눌러 고르기(map-place-pick)는 제거했다.** 네이버 지도는 POI 클릭 시 장소 ID를 주지 않고, 가게 ID도 공공데이터 상가업소번호라 연결할 방법이 없다. 가게는 검색어 + 지도 범위 검색으로 고른다.
 - "지도에서 보기" 링크는 네이버 지도(`map.naver.com`)로 연다.
+- **축척 막대**: 네이버 지도처럼 지금 확대 수준의 실제 거리(예: 50m, 1km)를 막대로 보인다. 네이버 기본 축척 컨트롤(`scaleControl`)을 켜고, 오른쪽 아래는 "현재 위치 표시" 버튼 자리라 네이버 로고가 있는 왼쪽 아래(`Position.BOTTOM_LEFT`)에 둔다. 확대·축소 버튼, 지도 종류, 지도 데이터 컨트롤은 계속 끈다. mock 지도에는 축척을 그리지 않는다(개발용).
 - 앱(Expo)은 서버의 지도 프레임(`/map-search`, `/map-preview`)을 WebView로 띄우므로 앱에는 지도 키가 필요 없다.
 - mock 모드(`EXTERNAL_API_MODE=mock`)에서는 키 없이 `MockPointMap`을 그린다.
 
@@ -28,7 +29,7 @@
 - `src/features/map-frame/` — 앱 WebView용 지도 프레임
 - `src/shared/config/deployment.ts` — live 모드에서 `NEXT_PUBLIC_NAVER_MAP_KEY_ID` 확인(`BROWSER_MAP_KEY`)
 - 제거: `google-map-provider.ts`, `google-maps-types.ts`, `load-google-maps.ts`, `packages/registration/src/map-pick.ts`, 지도 브리지 `pick` 이벤트, `useRegistration.pickOnMap`
-- 테스트: `tests/unit/map-lifecycle.test.ts`(초기화 경쟁·리스너 정리·마커 강조·아이콘 기준점)
+- 테스트: `tests/unit/map-lifecycle.test.ts`(초기화 경쟁·리스너 정리·마커 강조·아이콘 기준점·축척 막대 옵션)
 
 # Result
 

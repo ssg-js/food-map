@@ -27,6 +27,8 @@ export interface NaverMapOptions {
   zoomControl?: boolean;
   mapDataControl?: boolean;
   scaleControl?: boolean;
+  /** 축척 막대 위치. api.Position 값을 쓴다. */
+  scaleControlOptions?: { position: number };
   mapTypeControl?: boolean;
   /** 네이버 지도 로고·저작권 표시. 약관상 숨기지 않는다. */
   logoControl?: boolean;
@@ -78,6 +80,8 @@ export interface NaverMapsApi {
   LatLng: new (lat: number, lng: number) => NaverLatLng;
   LatLngBounds: new (sw: NaverLatLng, ne: NaverLatLng) => NaverLatLngBounds;
   Point: new (x: number, y: number) => NaverPoint;
+  /** 지도 컨트롤 위치 상수 */
+  Position: { BOTTOM_LEFT: number };
   Event: {
     addListener(
       target: NaverMap | NaverMarker,
