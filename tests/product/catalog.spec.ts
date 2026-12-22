@@ -272,7 +272,7 @@ test("mock store search, three-group filter, map and responsive UI", async ({
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
-  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("돈카츠");
+  await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(
     page.getByText("모의 돈카츠 성수점", { exact: true }).first(),
@@ -360,14 +360,14 @@ test("atomic shared query cap includes details and returns reset time", async ({
     await page
       .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
       .click();
-    await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("돈카츠");
+    await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
     await page.getByRole("button", { name: "검색", exact: true }).click();
     await expect(
       page.getByRole("dialog", { name: "검색을 잠시 중단했어요" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "확인", exact: true }).click();
     await expect(
-      page.getByLabel("대표 메뉴로 찾기", { exact: true }),
+      page.getByLabel("장소 검색", { exact: true }),
     ).toHaveValue("돈카츠");
   } finally {
     await db.apiUsage.updateMany({

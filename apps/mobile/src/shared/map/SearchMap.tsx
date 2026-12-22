@@ -4,6 +4,7 @@ import { View, Text, Pressable } from "react-native";
 import type { RegistrationController } from "@food-map/registration";
 import { useSearchMap } from "./useSearchMap";
 import { MapFrame } from "./MapFrame";
+import { MapToast } from "./MapToast";
 export function SearchMap({
   flow,
   height,
@@ -71,7 +72,7 @@ export function SearchMap({
       </Pressable>
       {!error && map.blocked && showHelp && !flow.submittedQuery ? (
         <LocationBlockedNotice bottom={50} onOpenSettings={map.openSettings} />
-      ) : error || (map.message && !flow.submittedQuery) ? (
+      ) : error ? (
         <Text
           style={{
             position: "absolute",
@@ -83,9 +84,16 @@ export function SearchMap({
             padding: 4,
           }}
         >
-          {error || map.message}
+          {error}
         </Text>
       ) : null}
+      {!error && !flow.submittedQuery && (
+        <MapToast
+          message={map.message}
+          settleKey={map.settleKey}
+          hold={map.locating}
+        />
+      )}
     </View>
   );
 }

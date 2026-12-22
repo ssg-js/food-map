@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, type ReactNode } from "react";
 import {
-  MIN_SEARCH_LENGTH,
   PLACE_DATA_CREDIT,
   SEARCH_RESULTS_CAPPED_NOTICE,
   searchResultsCapped,
@@ -115,27 +114,6 @@ export function PlaceRegistrationPanel({
                   role="search"
                   aria-label="맛집 장소 검색"
                 >
-                  <label htmlFor="food-query">음식 종류로 찾기</label>
-                  <input
-                    id="food-query"
-                    className="catalog-input"
-                    value={flow.foodQuery}
-                    onChange={(e) => flow.setFoodQuery(e.target.value)}
-                    placeholder="예: 한식, 이탈리안"
-                    maxLength={80}
-                  />
-                  <label htmlFor="dish-query">대표 메뉴로 찾기</label>
-                  <input
-                    id="dish-query"
-                    className="catalog-input"
-                    value={flow.dishQuery}
-                    onChange={(e) => flow.setDishQuery(e.target.value)}
-                    placeholder="예: 돈카츠, 평양냉면"
-                    maxLength={80}
-                  />
-                  <p className="field-help">
-                    검색할 내용: {flow.composedQuery || "검색어를 입력해주세요"}
-                  </p>
                   <label htmlFor="place-search">장소 검색</label>
                   <div className="input-row">
                     <div className="search-field">
@@ -149,7 +127,7 @@ export function PlaceRegistrationPanel({
                         onChange={(event) =>
                           flow.setSearchInput(event.target.value)
                         }
-                        placeholder="지역 또는 맛집 이름"
+                        placeholder="동네·역, 가게 이름, 메뉴"
                         autoComplete="off"
                         aria-describedby="search-help"
                         maxLength={200}
@@ -168,9 +146,8 @@ export function PlaceRegistrationPanel({
                     </button>
                   </div>
                   <p className="field-help" id="search-help">
-                    {MIN_SEARCH_LENGTH}자 이상 입력하면 현재 지도 범위에서
-                    찾아요. 동네·역 이름을 함께 쓰면 그곳에서 찾아요(예: 성수동
-                    짬뽕).
+                    동네·역 이름을 함께 쓰면 그곳에서, 없으면 지금 지도에서
+                    찾아요(예: 성수동 짬뽕, 강남역 돈카츠).
                   </p>
                 </form>
                 <div

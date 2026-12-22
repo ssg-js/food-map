@@ -11,7 +11,7 @@ test("Expo hides the previous account screen when foreground verification change
     .fill("Test-password-12345");
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(
-    page.getByRole("textbox", { name: "대표 메뉴로 찾기", exact: true }),
+    page.getByRole("textbox", { name: "장소 검색", exact: true }),
   ).toBeVisible();
   await page.route("**/api/auth/session", (route) =>
     route.fulfill({
@@ -23,7 +23,7 @@ test("Expo hides the previous account screen when foreground verification change
     page.getByRole("button", { name: "로그인", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("textbox", { name: "대표 메뉴로 찾기", exact: true }),
+    page.getByRole("textbox", { name: "장소 검색", exact: true }),
   ).toHaveCount(0);
 });
 test("saved map keeps a fixed private URL while selecting places and returning to GPS", async ({
@@ -41,7 +41,7 @@ test("saved map keeps a fixed private URL while selecting places and returning t
     .fill("Test-password-12345");
   await page.getByRole("button", { name: "로그인", exact: true }).click();
   await expect(
-    page.getByRole("textbox", { name: "대표 메뉴로 찾기", exact: true }),
+    page.getByRole("textbox", { name: "장소 검색", exact: true }),
   ).toBeVisible();
   const categoriesResponse = await page.request.get("/api/categories");
   expect(categoriesResponse.status()).toBe(200);
