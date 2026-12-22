@@ -24,6 +24,8 @@ html {
   /* 위로 당겨도 머리글 위에 회색 빈 공간이 보이지 않게: 튕김을 끄고 바탕을 머리글과 같은 흰색으로 둔다. */
   overscroll-behavior-y: none;
   background: #fff;
+  /* 두 손가락 확대와 두 번 탭 확대를 막는다. 상하좌우 스크롤은 그대로, 지도는 자체 제스처로 확대한다. */
+  touch-action: pan-x pan-y;
 }
 body {
   margin: 0;
