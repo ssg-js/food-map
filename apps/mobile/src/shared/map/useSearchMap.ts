@@ -12,6 +12,8 @@ export function useSearchMap(flow: RegistrationController) {
     }),
     [located, setLocated] = useState(false);
   const [centerRevision, setCenterRevision] = useState(0);
+  /** 지도 범위가 확정될 때마다 늘어난다. 위치 안내가 사라질 시간을 다시 잰다. */
+  const [settleKey, setSettleKey] = useState(0);
   const restored = useRef<() => void>(() => {});
   const { requestPosition, locating, message, blocked, openSettings } =
     useCurrentLocation(() => restored.current());
@@ -57,7 +59,10 @@ export function useSearchMap(flow: RegistrationController) {
   );
   const receive = useCallback(
     (event: SearchMapEvent) => {
-      if (event.type === "viewport") flow.setViewport(event.bounds);
+      if (event.type === "viewport") {
+        setSettleKey((key) => key + 1);
+        flow.setViewport(event.bounds);
+      }
       if (event.type === "hover") flow.setHoveredId(event.id);
       if (event.type === "select") {
         const p = flow.search.data?.find((p) => p.placeId === event.id);
@@ -77,6 +82,7 @@ export function useSearchMap(flow: RegistrationController) {
     locate,
     locating,
     message,
+    settleKey,
     blocked,
     openSettings,
   };

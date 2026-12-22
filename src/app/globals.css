@@ -2481,3 +2481,62 @@ textarea,
   -webkit-user-select: text;
   user-select: text;
 }
+
+/* 지도 위 위치 안내: 내용만큼만 작게 위쪽 가운데에 띄우고, 지도가 멈추면 잠깐 뒤 흐려지며 사라진다. */
+.map-toast {
+  position: absolute;
+  /* 모의 지도의 범위 표시(위쪽 12~40px) 아래, 오른쪽 확대·축소 버튼보다 위 */
+  top: 52px;
+  left: 50%;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #191f28e6;
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 14%);
+  transform: translateX(-50%);
+  opacity: 1;
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+  pointer-events: auto;
+  animation: map-toast-in 0.24s ease;
+}
+.map-toast p {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.map-toast .text-button {
+  flex-shrink: 0;
+  min-height: 0;
+  padding: 0;
+  color: #8fc0ff;
+  font-size: inherit;
+}
+.map-toast.is-hidden {
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  pointer-events: none;
+}
+@keyframes map-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-toast {
+    animation: none;
+    transition: none;
+  }
+}

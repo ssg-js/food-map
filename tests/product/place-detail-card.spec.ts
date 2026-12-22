@@ -40,7 +40,7 @@ async function searchCutlet(page: Page) {
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
-  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("돈카츠");
+  await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
 }
 

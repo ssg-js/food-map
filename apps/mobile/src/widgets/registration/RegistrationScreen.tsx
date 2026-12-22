@@ -23,7 +23,6 @@ import {
 } from "react-native-safe-area-context";
 import {
   MAX_CATEGORY_LENGTH,
-  MIN_SEARCH_LENGTH,
   naverMapSearchUrl,
   PLACE_DATA_CREDIT,
   SEARCH_RESULTS_CAPPED_NOTICE,
@@ -279,32 +278,13 @@ export function RegistrationScreen() {
                 ),
               )}
             </View>
-            <Text style={s.fieldLabel}>음식 종류로 찾기</Text>
-            <TextInput
-              accessibilityLabel="음식 종류로 찾기"
-              style={s.input}
-              value={flow.foodQuery}
-              onChangeText={flow.setFoodQuery}
-              placeholder="예: 한식, 이탈리안"
-              maxLength={80}
-            />
-            <Text style={s.fieldLabel}>대표 메뉴로 찾기</Text>
-            <TextInput
-              accessibilityLabel="대표 메뉴로 찾기"
-              style={s.input}
-              value={flow.dishQuery}
-              onChangeText={flow.setDishQuery}
-              placeholder="예: 돈카츠, 냉면"
-              maxLength={80}
-            />
-            <Text style={s.help}>검색할 내용: {flow.composedQuery}</Text>
             <Text style={s.fieldLabel}>장소 검색</Text>
             <View style={s.inputRow}>
               <TextInput
                 ref={search}
                 style={[s.input, s.searchInput]}
                 accessibilityLabel="장소 검색"
-                placeholder="지역 또는 맛집 이름"
+                placeholder="동네·역, 가게 이름, 메뉴"
                 placeholderTextColor="#6b7684"
                 value={flow.searchInput}
                 onChangeText={flow.setSearchInput}
@@ -329,7 +309,8 @@ export function RegistrationScreen() {
               />
             </View>
             <Text style={s.help}>
-              {MIN_SEARCH_LENGTH}자 이상 입력한 뒤 검색해주세요.
+              동네·역 이름을 함께 쓰면 그곳에서, 없으면 지금 지도에서 찾아요(예:
+              성수동 짬뽕).
             </Text>
             {!flow.resultsVisible && (
               <View style={s.empty}>

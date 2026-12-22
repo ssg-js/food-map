@@ -46,12 +46,8 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     viewportKey(viewport) !== viewportKey(searchedViewport)
   );
   const [searchInput, setSearchInput] = useState("");
-  const [foodQuery, setFoodQuery] = useState("");
-  const [dishQuery, setDishQuery] = useState("");
-  const composedQuery = [searchInput, foodQuery, dishQuery]
-    .map((v) => v.trim())
-    .filter(Boolean)
-    .join(" ");
+  // 검색창은 하나다. 동네·역, 가게 이름, 메뉴를 한 줄에 함께 쓴다(예: 성수동 짬뽕).
+  const composedQuery = searchInput.trim().replace(/\s+/g, " ");
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
@@ -342,10 +338,6 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     setHoveredId(null);
   }
   return {
-    foodQuery,
-    setFoodQuery,
-    dishQuery,
-    setDishQuery,
     composedQuery,
     viewport,
     setViewport,

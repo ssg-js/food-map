@@ -25,6 +25,10 @@ test("map automatically centers on granted user location", async ({
   await expect(
     page.getByText("현재 위치를 표시했어요. 오차 약 20m"),
   ).toBeVisible();
+  // 위치 안내는 지도가 멈추면 잠깐 뒤 흐려지며 사라진다.
+  await expect(page.locator(".map-toast")).toHaveClass(/is-hidden/, {
+    timeout: 6000,
+  });
 });
 test("permission denial keeps fallback map and retry available", async ({
   page,
@@ -146,7 +150,7 @@ test("late automatic location response cannot replace selected restaurant", asyn
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
-  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("돈카츠");
+  await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await page
     .locator(".candidate-row")
@@ -173,7 +177,7 @@ test("current location stays distinct after search, hover and selection", async 
   await page.goto("/map");
   const dot = page.getByTestId("current-location-marker");
   await expect(dot).toBeVisible();
-  await page.getByLabel("대표 메뉴로 찾기", { exact: true }).fill("맛집");
+  await page.getByLabel("장소 검색", { exact: true }).fill("맛집");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(page.locator(".search-map-pin")).toHaveCount(2);
   const row = page

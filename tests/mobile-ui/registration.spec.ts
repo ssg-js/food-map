@@ -31,7 +31,7 @@ test("Expo UI authenticates and saves through real personal API", async ({
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
   await page
-    .getByRole("textbox", { name: "대표 메뉴로 찾기", exact: true })
+    .getByRole("textbox", { name: "장소 검색", exact: true })
     .fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await page.getByRole("button", { name: /모의 돈카츠 성수점/ }).click();
@@ -124,7 +124,7 @@ test("Expo viewport search keeps map mounted and links list highlight to markers
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
   await page
-    .getByRole("textbox", { name: "대표 메뉴로 찾기", exact: true })
+    .getByRole("textbox", { name: "장소 검색", exact: true })
     .fill("맛집");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   const pin = frame.getByRole("button", {
@@ -140,7 +140,7 @@ test("Expo viewport search keeps map mounted and links list highlight to markers
   await row.hover();
   await expect(pin).toHaveAttribute("data-highlighted", "true");
   await page
-    .getByRole("textbox", { name: "대표 메뉴로 찾기", exact: true })
+    .getByRole("textbox", { name: "장소 검색", exact: true })
     .hover();
   await expect(pin).toHaveAttribute("data-highlighted", "false");
   await frame

@@ -5,11 +5,10 @@ import {
   type MapViewport,
   type Place,
 } from "@food-map/registration";
+import { MapToast } from "./MapToast";
 import { PointMap } from "./PointMap";
 import { useLocationPermission } from "./useLocationPermission";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-/** 지도 오른쪽 확대·축소 버튼 너비(44px)와 여백 */
-const MAP_CONTROLS_GUTTER_PX = 64;
 export function SelectedPlaceMap({
   apiKey,
   selectedPlace,
@@ -53,6 +52,15 @@ export function SelectedPlaceMap({
     longitude: number;
   }>();
   const [centerRevision, setCenterRevision] = useState(0);
+  /** 지도 범위가 확정될 때마다 늘어난다. 위치 안내가 사라질 시간을 다시 잰다. */
+  const [settleKey, setSettleKey] = useState(0);
+  const reportViewport = useCallback(
+    (bounds: MapViewport) => {
+      setSettleKey((key) => key + 1);
+      onViewportChange?.(bounds);
+    },
+    [onViewportChange],
+  );
   const requestVersion = useRef(0);
   const placeChosen = useRef(false);
   const [locating, setLocating] = useState(true);
@@ -185,7 +193,7 @@ export function SelectedPlaceMap({
           centerRevision={centerRevision}
           showMarker={!!(position || place?.location)}
           points={mapPoints}
-          onViewportChange={onViewportChange}
+          onViewportChange={onViewportChange ? reportViewport : undefined}
           activeId={activeId}
           onHover={onHover}
           fitToPoints={fitPoints ?? !searchMode}
@@ -249,53 +257,23 @@ export function SelectedPlaceMap({
           </div>
         </div>
       ) : (
-        message &&
         showLocationMessage && (
-          <div
-            style={{
-              position: "absolute",
-              left: 16,
-              // 검색 지도에서는 오른쪽 확대·축소 버튼(좁은 화면에서 아래쪽)을 가리지 않게 비워 둔다.
-              right: searchMode ? MAP_CONTROLS_GUTTER_PX : 16,
-              top: searchMode ? undefined : 16,
-              bottom: searchMode ? 74 : undefined,
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              background: "white",
-              // 지도 위 안내는 작은 글씨로 띄워 지도와 이름표를 덜 가린다.
-              padding: searchMode ? 8 : 10,
-              fontSize: searchMode ? 12 : 13,
-              lineHeight: searchMode ? "18px" : "20px",
-              borderRadius: 12,
-              boxShadow: "0 2px 10px rgb(0 0 0 / 10%)",
-            }}
-          >
-            <p
-              role="status"
-              title={message}
-              style={{
-                flex: 1,
-                minWidth: 0,
-                margin: 0,
-                whiteSpace: searchMode ? "nowrap" : undefined,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {message}
-            </p>
-            {blocked && (
-              <button
-                type="button"
-                className="text-button"
-                style={{ flexShrink: 0, fontSize: "inherit" }}
-                onClick={() => setHelpOpen(true)}
-              >
-                허용 방법
-              </button>
-            )}
-          </div>
+          <MapToast
+            message={message}
+            settleKey={settleKey}
+            hold={locating}
+            action={
+              blocked && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => setHelpOpen(true)}
+                >
+                  허용 방법
+                </button>
+              )
+            }
+          />
         )
       )}
       {q && !searchMode && (

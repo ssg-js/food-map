@@ -47,7 +47,7 @@ test("지명이 들어간 검색은 그 지역에서 찾고 지도를 옮기며,
     await page
       .getByRole("button", { name: "모의 지도 강남으로 이동", exact: true })
       .click();
-    await page.getByPlaceholder("지역 또는 맛집 이름").fill("성수동 맛집");
+    await page.getByLabel("장소 검색", { exact: true }).fill("성수동 맛집");
     await page.getByRole("button", { name: "검색", exact: true }).click();
 
     // 강남을 보고 있었지만 성수동 가게가 나오고, 찾은 지역 이름을 함께 보여준다.
