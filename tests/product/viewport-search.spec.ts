@@ -202,3 +202,126 @@ test("search results that reach the limit say more may exist and how to narrow t
   ).toBeVisible();
   await expect(page.getByRole("note")).toHaveCount(0);
 });
+test("search-here button keeps its size and place while pressed and while searching", async ({
+  page,
+}) => {
+  // docs/troubleshooting/2026-12-23-search-here-button-jump.md
+  await login(page);
+  await page.goto("/map");
+  await page
+    .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+    .click();
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
+  await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
+  await page.getByRole("button", { name: "검색", exact: true }).click();
+  await expect(page.locator(".candidate-row").first()).toBeVisible();
+  await page
+    .getByRole("button", { name: "모의 지도 강남으로 이동", exact: true })
+    .click();
+  const button = page.getByRole("button", {
+    name: "현 지도에서 검색",
+    exact: true,
+  });
+  await expect(button).toBeVisible();
+  const pane = (await page.locator(".map-pane").boundingBox())!;
+  const centered = async () => {
+    const box = (await button.boundingBox())!;
+    expect(box.width).toBeLessThan(pane.width * 0.6);
+    expect(
+      Math.abs(box.x + box.width / 2 - (pane.x + pane.width / 2)),
+    ).toBeLessThan(4);
+    return box;
+  };
+  const before = await centered();
+
+  // 응답을 잡아 두고 누른 채·기다리는 동안의 모양을 본다.
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/places/search?*", async (route) => {
+    const response = await route.fetch();
+    await gate;
+    await route.fulfill({ response });
+  });
+  await page.mouse.move(
+    before.x + before.width / 2,
+    before.y + before.height / 2,
+  );
+  await page.mouse.down();
+  await centered();
+  await page.mouse.up();
+  await expect(button).toBeDisabled();
+  const waiting = await centered();
+  expect(Math.abs(waiting.width - before.width)).toBeLessThan(2);
+  release();
+  await expect(button).toHaveCount(0);
+});
+test("mobile result sheet collapses and expands by dragging its handle", async ({
+  page,
+}, info) => {
+  test.skip(
+    !info.project.name.includes("mobile"),
+    "모바일 화면에서만 끌어 접는다",
+  );
+  await login(page);
+  await page.goto("/map");
+  await page
+    .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+    .click();
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
+  await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
+  await page.getByRole("button", { name: "검색", exact: true }).click();
+  const sheet = page.locator(".map-sheet");
+  const grip = page.locator(".map-sheet-grip");
+  const row = page.locator(".candidate-row").first();
+  await expect(row).toBeVisible();
+  const drag = async (dy: number) => {
+    const box = (await grip.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + dy / 2, { steps: 4 });
+    await page.mouse.move(x, y + dy, { steps: 4 });
+    // 손을 멈췄다 떼면 튕김이 아니라 끈 거리로 정해진다.
+    await page.waitForTimeout(120);
+    await page.mouse.up();
+  };
+  const viewport = page.viewportSize()!;
+
+  // 짧게 끌면 제자리로 돌아온다.
+  await drag(20);
+  await expect(sheet).not.toHaveClass(/is-collapsed/);
+
+  // 아래로 끌면 제목 줄만 남기고 내려간다.
+  await drag(200);
+  await expect(sheet).toHaveClass(/is-collapsed/);
+  await expect(grip).toHaveAttribute("aria-expanded", "false");
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.y)
+    .toBeGreaterThan(viewport.height - 120);
+  await expect(
+    page.getByRole("heading", { name: /검색 결과/ }),
+  ).toBeInViewport();
+
+  // 손잡이를 탭만 해서는 바뀌지 않는다(모바일은 끌기로 접고 편다).
+  await grip.click();
+  await expect(sheet).toHaveClass(/is-collapsed/);
+
+  // 위로 끌면 다시 펼쳐진다.
+  await drag(-200);
+  await expect(sheet).not.toHaveClass(/is-collapsed/);
+  await expect(row).toBeInViewport();
+
+  // 제목 줄을 끌어도 되고, 닫기(✕)는 그대로 누를 수 있다.
+  const title = (await page.locator(".map-sheet-title").boundingBox())!;
+  await page.mouse.move(title.x + 20, title.y + title.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(title.x + 20, title.y + 220, { steps: 8 });
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  await expect(sheet).toHaveClass(/is-collapsed/);
+  await sheet.getByRole("button", { name: "검색 결과 지우기" }).click();
+  await expect(sheet).toHaveCount(0);
+});

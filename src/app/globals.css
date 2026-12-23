@@ -1351,15 +1351,25 @@ button:disabled[aria-pressed="true"] {
 .food-map-app .panel-heading h1 {
   font-size: 26px;
 }
-.search-this-map {
+/* '현 지도에서 검색' 자리. 가운데 정렬은 감싸는 줄이 맡고 버튼에는 위치·transform을 두지 않는다.
+ * 버튼에 두면 누름 효과(transform: scale)와 기다림 표시(position: relative)가 덮어써서
+ * 버튼이 옆으로 밀리거나 지도 너비만큼 늘어난다. docs/troubleshooting/2026-12-23-search-here-button-jump.md */
+.search-this-map-row {
   position: absolute;
   z-index: 30;
   top: 72px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.search-this-map {
+  pointer-events: auto;
   box-shadow: 0 3px 16px #191f2826;
   white-space: nowrap;
   max-width: 90%;
+  animation: fade-in 0.18s ease-out;
 }
 .mock-map-caption {
   position: absolute;
@@ -1478,7 +1488,7 @@ button:disabled[aria-pressed="true"] {
   .mock-map-caption small {
     display: none;
   }
-  .search-this-map {
+  .search-this-map-row {
     top: 48px;
   }
 }
@@ -2693,7 +2703,7 @@ textarea,
   justify-content: center;
   color: #6b7684;
 }
-.workspace.map-first .search-this-map {
+.workspace.map-first .search-this-map-row {
   top: calc(var(--map-gap) + var(--map-top-height) + 10px);
   bottom: auto;
 }
@@ -2765,6 +2775,9 @@ textarea,
   overflow: hidden;
   animation: map-sheet-in 0.22s ease;
 }
+.map-sheet-drag {
+  flex-shrink: 0;
+}
 .map-sheet-grip {
   flex-shrink: 0;
   display: grid;
@@ -2818,7 +2831,8 @@ textarea,
   overscroll-behavior: contain;
   padding: 0 16px 16px;
 }
-.map-sheet-body[hidden] {
+/* 데스크톱 카드는 접으면 손잡이·제목만 남긴다. 모바일은 아래 미디어 쿼리에서 시트째 내린다. */
+.map-sheet.is-collapsed .map-sheet-body {
   display: none;
 }
 .map-sheet .search-results,
@@ -3000,9 +3014,28 @@ textarea,
     max-height: none;
     border-radius: 20px 20px 0 0;
     padding-bottom: env(safe-area-inset-bottom);
+    /* 접혔을 때 보이는 높이: 손잡이(24) + 제목 줄(48) */
+    --sheet-peek: 72px;
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
+  /* 접어도 높이는 그대로 두고 아래로 내려, 손가락을 따라 끌 때와 같은 움직임이 되게 한다. */
   .map-sheet.is-collapsed {
-    height: auto;
+    transform: translateY(calc(100% - var(--sheet-peek)));
+  }
+  .map-sheet.is-collapsed .map-sheet-body {
+    display: block;
+  }
+  .map-sheet.is-dragging {
+    transition: none;
+  }
+  /* 손잡이·제목 줄을 끌어 접고 편다. 브라우저 스크롤이 끌기를 가로채지 않게 한다. */
+  .map-sheet-drag {
+    touch-action: none;
+    cursor: grab;
+  }
+  .map-sheet-grip {
+    height: 24px;
+    cursor: grab;
   }
   /* 지도는 화면 가득 두고(네이버 지도처럼) 시트를 겹친다. 현재 위치 버튼만 시트 위로 올린다. */
   .workspace.map-first.has-sheet .map-locate-button {
@@ -3030,6 +3063,7 @@ textarea,
 @media (prefers-reduced-motion: reduce) {
   .map-sheet {
     animation: none;
+    transition: none;
   }
   .map-locate-button.is-locating svg {
     animation: none;

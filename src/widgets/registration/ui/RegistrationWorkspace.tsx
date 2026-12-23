@@ -115,13 +115,18 @@ export function RegistrationWorkspace({
           onHover={flow.setHoveredId}
         />
         {searchMode && flow.viewportDirty && (
-          <button
-            className="button button-primary search-this-map"
-            onClick={flow.searchHere}
-            disabled={flow.busy || flow.search.isFetching}
-          >
-            {flow.search.isFetching ? "검색 중…" : "현 지도에서 검색"}
-          </button>
+          // 줄이 가운데 정렬을 맡고, 글자는 그대로 둔다(기다림은 누름 피드백의 스피너가 보여준다).
+          <div className="search-this-map-row">
+            <button
+              type="button"
+              className="button button-primary search-this-map"
+              onClick={flow.searchHere}
+              disabled={flow.busy || flow.search.isFetching}
+              aria-busy={flow.search.isFetching}
+            >
+              현 지도에서 검색
+            </button>
+          </div>
         )}
       </section>
       <div className="map-top" id="map-search">
