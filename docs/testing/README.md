@@ -108,6 +108,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 지명 검색 (`docs/features/place-name-search.md`) | `place-name-search.test.ts`, `store-index.test.ts`, `registration-api.test.ts` | `store-index.test.ts`(지역표 만들기·같은 이름 고르기·지역 안 검색) | `place-name-search.spec.ts` |
 | 지도 위치 안내·검색창 하나 (`docs/features/map-search-ui-cleanup.md`) | - | - | `default-location.spec.ts`(안내가 사라짐), 검색 관련 spec 전체 |
 | 네이버 지도형 지도 화면·카테고리 칩·검색 페이지·최근 검색어 (`docs/features/naver-style-map.md`) | `saved-on-map.test.ts` | - | `place-detail-card.spec.ts`(칩·최근 검색어·뒤로 가기), 검색 관련 spec 전체(검색 페이지를 열고 입력) |
+| 모바일 결과 시트 끌어서 접기·펴기, '현 지도에서 검색' 버튼 위치 고정 (`docs/features/map-sheet-drag.md`) | `sheet-drag.test.ts` | - | `viewport-search.spec.ts`(시트 끌기·버튼 누름/기다림 중 위치) |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts`, `store-index.test.ts` | `store-index.test.ts` | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 어드민 접근 차단 (`docs/features/admin-access.md`) | - | - | `api-usage-admin.spec.ts`, `catalog.spec.ts` |
 | 운영자 2단계 확인(어드민 기기 패스키) (`docs/features/admin-passkey.md`) | `admin-passkey.test.ts` | - | `admin-passkey.spec.ts`(Chromium 가상 인증기, localhost 접속) |
