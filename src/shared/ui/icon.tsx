@@ -28,6 +28,13 @@ const paths = {
     </>
   ),
   close: <path d="m6 6 12 12M6 18 18 6" />,
+  back: <path d="M15 5 8 12l7 7" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
   info: (
     <>
       <circle cx="12" cy="12" r="9" />

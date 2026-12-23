@@ -10,8 +10,8 @@ export function RegistrationScreen({
 }) {
   return (
     <div className="food-map-app">
-      <a href="#registration" className="skip-link">
-        맛집 등록으로 건너뛰기
+      <a href="#map-search" className="skip-link">
+        검색창으로 건너뛰기
       </a>
       <AppHeader active="map" actions={headerActions} />
       <RegistrationWorkspace

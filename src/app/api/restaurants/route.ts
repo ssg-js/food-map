@@ -24,7 +24,8 @@ export async function GET(request: Request) {
   if (a.denied) return a.denied;
   const url = new URL(request.url),
     ownerId = a.user.id;
-  if (url.searchParams.has("page")) return listCatalog(url, ownerId);
+  if (url.searchParams.has("page") || url.searchParams.has("bounds"))
+    return listCatalog(url, ownerId);
   const placeId = url.searchParams.get("placeId");
   if (placeId !== null) {
     const row = await prisma.restaurant.findFirst({

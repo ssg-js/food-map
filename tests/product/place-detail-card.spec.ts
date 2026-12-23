@@ -8,7 +8,7 @@ import {
 } from "@playwright/test";
 
 /**
- * 장소 카드(기본 정보·저장 상태·바로 저장·수정)와 "내 맛집" 탭(카테고리로 거르기)의 화면 흐름.
+ * 장소 카드(기본 정보·저장 상태·바로 저장·수정), 지도 위 카테고리 칩(내 맛집), 검색 페이지·최근 검색어의 화면 흐름.
  * 다른 제품 테스트와 데이터가 섞이지 않도록 일반 사용자 testb와 이 테스트만의 카테고리를 쓴다.
  */
 const origin = "http://127.0.0.1:3300";
@@ -40,6 +40,8 @@ async function searchCutlet(page: Page) {
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
 }
@@ -121,7 +123,7 @@ test("장소를 고르면 정보 카드가 열리고, 카드에서 바로 카테
   ).toBeVisible();
 });
 
-test("내 맛집 탭에서 카테고리로 거르면 저장한 맛집이 목록과 지도 핀에 나오고, 누르면 카드가 열린다", async ({
+test("카테고리 칩을 고르면 맨 앞으로 오고, 이 지도 안의 저장 맛집이 목록과 지도 핀에 나오며, 누르면 카드가 열린다", async ({
   page,
 }) => {
   await login(page.request);
@@ -137,13 +139,17 @@ test("내 맛집 탭에서 카테고리로 거르면 저장한 맛집이 목록�
   expect(saved.status()).toBe(200);
 
   await page.goto("/map");
-  await page.getByRole("tab", { name: "내 맛집" }).click();
-  await expect(page.getByRole("tab", { name: "내 맛집" })).toHaveAttribute(
-    "aria-selected",
-    "true",
+  await page
+    .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+    .click();
+  const chips = page.getByRole("group", { name: "내 카테고리" });
+  const chip = chips.getByRole("button", { name: purpose, exact: true });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  // 고른 칩은 맨 앞(선택 해제 버튼 바로 뒤)으로 온다.
+  await expect(chips.locator(".map-chip[aria-pressed]").first()).toHaveText(
+    purpose,
   );
-  const filter = page.getByRole("group", { name: "방문 목적 필터" });
-  await filter.getByRole("button", { name: purpose, exact: true }).click();
   await expect(
     page.getByRole("heading", { name: /내 맛집\s*1곳/ }),
   ).toBeVisible();
@@ -153,7 +159,7 @@ test("내 맛집 탭에서 카테고리로 거르면 저장한 맛집이 목록�
   await expect(
     page.getByRole("button", { name: `${PLACE_NAME} 핀`, exact: true }),
   ).toBeVisible();
-  // 내 맛집 탭에서는 지도 범위 재검색 버튼을 보여주지 않는다.
+  // 내 맛집 보기에서는 지도 범위 재검색 버튼을 보여주지 않는다.
   await expect(
     page.getByRole("button", { name: "현 지도에서 검색", exact: true }),
   ).toHaveCount(0);
@@ -167,32 +173,74 @@ test("내 맛집 탭에서 카테고리로 거르면 저장한 맛집이 목록�
       .getByText(purpose, { exact: true }),
   ).toBeVisible();
   await card.getByRole("button", { name: "← 목록으로" }).click();
-  await expect(page.getByRole("tab", { name: "내 맛집" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-
-  await page.getByRole("button", { name: /필터 1개 해제/ }).click();
   await expect(
-    filter.getByRole("button", { name: purpose, exact: true }),
-  ).toHaveAttribute("aria-pressed", "false");
+    page.getByRole("heading", { name: /내 맛집\s*1곳/ }),
+  ).toBeVisible();
 
-  // 가게 이름이나 카테고리 이름으로 찾는다. 입력 중에는 요청하지 않고 제출할 때만 찾는다.
-  const search = page.getByRole("search", { name: "내 맛집 검색" });
-  const input = search.getByLabel("가게·카테고리 이름으로 찾기");
-  await input.fill("돈카츠 성수");
-  await search.getByRole("button", { name: "찾기", exact: true }).click();
-  await expect(row).toBeVisible();
-  await expect(page.locator(".saved-row")).toHaveCount(1);
-  await input.fill(purpose);
-  await search.getByRole("button", { name: "찾기", exact: true }).click();
-  await expect(row).toBeVisible();
-  await input.fill("없는가게이름-xyz");
-  await search.getByRole("button", { name: "찾기", exact: true }).click();
-  await expect(page.getByText("조건에 맞는 맛집이 없어요")).toBeVisible();
-  await search
-    .getByRole("button", { name: "‘없는가게이름-xyz’ 검색 지우기" })
+  // 지도를 다른 곳으로 옮기면 그 범위 안의 맛집만 보여주고, 범위 밖 전체 수를 알려준다.
+  await page
+    .getByRole("button", { name: "모의 지도 강남으로 이동", exact: true })
     .click();
-  await expect(input).toHaveValue("");
-  await expect(row).toBeVisible();
+  await expect(page.getByText("이 지도 안에는 없어요")).toBeVisible();
+  await expect(page.getByText(/전체 1곳/)).toBeVisible();
+
+  await page.getByRole("button", { name: "카테고리 1개 선택 해제" }).click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".saved-row")).toHaveCount(0);
+});
+
+test("검색하면 고른 칩이 풀리고, 최근 검색어를 눌러 다시 찾거나 지울 수 있다", async ({
+  page,
+}) => {
+  await login(page.request);
+  const purpose = `최근검색-${Date.now()}`;
+  await createCategory(page.request, purpose, "PURPOSE");
+  await page.goto("/map");
+  await page.evaluate(() =>
+    localStorage.removeItem("food-map:recent-searches"),
+  );
+  await page.reload();
+  await page
+    .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+    .click();
+  const chip = page
+    .getByRole("group", { name: "내 카테고리" })
+    .getByRole("button", { name: purpose, exact: true });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
+  const dialog = page.getByRole("dialog", { name: "검색 페이지" });
+  await expect(dialog.getByText("최근 검색어가 없어요.")).toBeVisible();
+  await dialog.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
+  await dialog.getByRole("button", { name: "검색", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: /^검색 결과 \d+곳$/ }),
+  ).toBeVisible();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(
+    page.getByRole("button", { name: "검색어 돈카츠 · 검색 열기" }),
+  ).toBeVisible();
+
+  // 검색어를 지우고 다시 열면 최근 검색어에 남아 있고, 누르면 바로 찾는다.
+  await page.getByRole("button", { name: "검색 결과 지우기" }).first().click();
+  await expect(page.locator(".candidate-row")).toHaveCount(0);
+  await page.getByRole("button", { name: "장소 검색 열기" }).click();
+  await dialog.getByRole("button", { name: "돈카츠", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(
+    page.locator(".candidate-row").filter({ hasText: PLACE_NAME }),
+  ).toBeVisible();
+
+  // 뒤로 가기는 지도 화면을 떠나지 않고 검색 페이지만 닫는다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
+  await expect(dialog).toBeVisible();
+  await page.goBack();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(/\/map$/);
+
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
+  await dialog.getByRole("button", { name: "최근 검색어 돈카츠 삭제" }).click();
+  await expect(dialog.getByText("최근 검색어가 없어요.")).toBeVisible();
 });

@@ -272,6 +272,8 @@ test("mock store search, three-group filter, map and responsive UI", async ({
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(
@@ -360,15 +362,19 @@ test("atomic shared query cap includes details and returns reset time", async ({
     await page
       .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
       .click();
+    // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+    await page.getByRole("button", { name: /검색 열기$/ }).click();
     await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
     await page.getByRole("button", { name: "검색", exact: true }).click();
     await expect(
       page.getByRole("dialog", { name: "검색을 잠시 중단했어요" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "확인", exact: true }).click();
-    await expect(
-      page.getByLabel("장소 검색", { exact: true }),
-    ).toHaveValue("돈카츠");
+    // 검색 페이지를 다시 열면 입력한 검색어가 그대로 남아 있다.
+    await page.getByRole("button", { name: /검색 열기$/ }).click();
+    await expect(page.getByLabel("장소 검색", { exact: true })).toHaveValue(
+      "돈카츠",
+    );
   } finally {
     await db.apiUsage.updateMany({
       where: { mode: "mock", api: "ALL" },

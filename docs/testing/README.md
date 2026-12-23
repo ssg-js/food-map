@@ -99,7 +99,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 |---|---|---|---|
 | 외부 API 사용량 한도 (`docs/features/api-usage-limits.md`) | `usage-policy.test.ts`, `registration-api.test.ts`(차단 코드) | `api-usage.test.ts` | `api-usage-admin.spec.ts`, `catalog.spec.ts`(동시 요청 한도) |
 | 네이버 지도 (`docs/features/naver-map.md`) | `map-lifecycle.test.ts`, `deployment-config.test.ts` | - | - (live 키가 필요해 수동 확인) |
-| 장소 카드·내 맛집 탭·이름 검색 (`docs/features/place-detail-card.md`, `docs/features/saved-restaurant-search.md`) | `saved-on-map.test.ts`, `fit-points.test.ts` | - | `place-detail-card.spec.ts` |
+| 장소 카드·이름 검색 (`docs/features/place-detail-card.md`, `docs/features/saved-restaurant-search.md`) | `saved-on-map.test.ts`, `fit-points.test.ts` | - | `place-detail-card.spec.ts` |
 | 공공데이터 가게 정보 (`docs/features/public-data-stores.md`) | `public-data-store.test.ts` | `api-usage.test.ts` | `catalog.spec.ts`, `place-detail-card.spec.ts` |
 | 가게 인덱스·CSV 적재·폐업 표시 (`docs/features/store-index.md`) | `store-index.test.ts` | `store-index.test.ts` | - (적재 데이터가 필요해 수동 확인) |
 | 위치 권한 재요청 (`docs/features/location-permission.md`) | `location-permission.test.ts` | - | `default-location.spec.ts` |
@@ -107,6 +107,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 검색 결과 한도 안내 (`docs/features/search-result-limit.md`) | `viewport-search.test.ts` | - | `viewport-search.spec.ts` |
 | 지명 검색 (`docs/features/place-name-search.md`) | `place-name-search.test.ts`, `store-index.test.ts`, `registration-api.test.ts` | `store-index.test.ts`(지역표 만들기·같은 이름 고르기·지역 안 검색) | `place-name-search.spec.ts` |
 | 지도 위치 안내·검색창 하나 (`docs/features/map-search-ui-cleanup.md`) | - | - | `default-location.spec.ts`(안내가 사라짐), 검색 관련 spec 전체 |
+| 네이버 지도형 지도 화면·카테고리 칩·검색 페이지·최근 검색어 (`docs/features/naver-style-map.md`) | `saved-on-map.test.ts` | - | `place-detail-card.spec.ts`(칩·최근 검색어·뒤로 가기), 검색 관련 spec 전체(검색 페이지를 열고 입력) |
 | 지도 범위 검색 | `viewport-search.test.ts`, `public-data-store.test.ts`, `store-index.test.ts` | `store-index.test.ts` | `viewport-search.spec.ts`, `mobile-ui/registration.spec.ts` |
 | 어드민 접근 차단 (`docs/features/admin-access.md`) | - | - | `api-usage-admin.spec.ts`, `catalog.spec.ts` |
 | 운영자 2단계 확인(어드민 기기 패스키) (`docs/features/admin-passkey.md`) | `admin-passkey.test.ts` | - | `admin-passkey.spec.ts`(Chromium 가상 인증기, localhost 접속) |

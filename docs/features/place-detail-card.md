@@ -19,6 +19,7 @@
   - 카테고리 고르기는 버튼을 누른 뒤에만 펼친다. 수정할 때는 저장된 카테고리가 미리 선택되고, `취소`로 되돌린다.
   - 선택한 장소는 지도 핀으로 강조한다.
 - **내 맛집 탭**: 방문 목적·음식 종류·대표 메뉴 칩으로 거른다(같은 그룹은 OR, 그룹끼리는 AND, 서버의 기존 목록 API). 결과 12곳씩 목록과 지도 핀으로 보여주고 지도를 핀에 맞춘다. 이 탭에서는 지도 범위 재검색과 지도에서 고르기를 끈다.
+  - 2026-12-23: 탭을 없애고 지도 위 카테고리 칩으로 바꿨다. 칩을 고르면 지금 지도 범위 안의 저장 맛집(최대 100곳)을 보여준다(`docs/features/naver-style-map.md`).
 - 저장한 맛집의 이름·주소·좌표는 저장하지 않는 정책(Place ID만 저장)에 따라 화면에 있는 동안 장소별로 조회한다(`DETAILS` 한도, 메모리에만 보관).
 
 # Implementation
@@ -26,7 +27,7 @@
 | 위치 | 역할 |
 |---|---|
 | `packages/registration/src/use-registration.ts` | `savedRestaurant`(저장 상태), `editing`, `startEditing`, `cancelEditing`, `clearSelection`. 저장 후 상태 갱신과 `expectedUpdatedAt` |
-| `src/features/place-registration/ui/PlaceRegistrationPanel.tsx` | 패널 머리, 탭, 카드/탭 내용 전환, 장소 찾기 내용 |
+| `src/widgets/registration/ui/RegistrationWorkspace.tsx`, `MapSheet.tsx` | 결과 시트 안에서 목록/장소 카드 전환(2026-12-23 패널·탭 대신, `naver-style-map.md`) |
 | `src/features/place-registration/ui/PlaceDetailCard.tsx` | 장소 카드 |
 | `src/features/saved-restaurants/hooks/useSavedOnMap.ts` | 내 맛집 필터·페이지·장소 정보·필터용 카테고리 조회, `toggleFilter` |
 | `src/features/saved-restaurants/ui/SavedOnMapPanel.tsx` | 필터 칩, 목록, 페이지 이동 |
