@@ -47,7 +47,7 @@
 - `packages/registration/src/api.ts` `SearchArea`, `PlaceSearchResult`: 웹·앱이 함께 쓰는 응답 계약
 - `packages/registration/src/use-registration.ts`: `searchArea`를 내보낸다. 지명으로 찾았으면 지도가 결과로 옮겨 가는 동안(1.2초) 들어오는 범위를 '검색한 범위'로 받아, '현 지도에서 검색' 버튼이 바로 뜨지 않게 한다.
 - `packages/registration/src/map-bridge.ts`: 앱 지도 상태에 `fitPoints`를 추가했다. 핀 한도를 결과 한도(30)에 맞췄다(전에는 12개를 넘으면 지도 상태를 버렸다).
-- 웹: `src/widgets/registration/ui/RegistrationWorkspace.tsx`(지명 결과면 핀에 맞춰 지도 이동), `src/features/place-registration/ui/PlaceRegistrationPanel.tsx`("성수동 주변 검색 결과" 제목, 검색 도움말)
+- 웹: `src/widgets/registration/ui/RegistrationWorkspace.tsx`(지명 결과면 핀에 맞춰 지도 이동), `src/features/place-registration/ui/SearchResults.tsx`("성수동 주변 검색 결과" 제목), `ui/SearchPage.tsx`(검색 도움말)
 - 앱: `apps/mobile/src/shared/map/useSearchMap.ts`, `src/features/map-frame/ui/SearchMapBridge.tsx`(지명 결과면 핀에 맞춰 지도 이동), `apps/mobile/src/widgets/registration/RegistrationScreen.tsx`(제목)
 
 **데이터 흐름**

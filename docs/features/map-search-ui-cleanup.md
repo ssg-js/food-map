@@ -24,12 +24,13 @@
 - 서버 검색 방식은 바뀌지 않는다. 예전에도 세 칸을 이어 붙인 한 줄을 보냈다.
 - 웹과 앱이 같은 공용 상태(`packages/registration`)를 쓰므로 `foodQuery`, `dishQuery`를 없애고 `searchInput` 하나만 남겼다. `composedQuery`는 입력값의 공백을 정리한 값이다.
 - "내 맛집" 탭의 검색은 저장한 맛집을 거르는 다른 기능이라 그대로 둔다.
+  - 2026-12-23: 지도 화면이 네이버 지도형으로 바뀌며 검색창은 검색 페이지로, "내 맛집" 탭은 지도 위 카테고리 칩으로 바뀌었다. 저장한 맛집 이름 검색은 "저장한 맛집" 화면에 남아 있다(`naver-style-map.md`).
 
 # Implementation
 
 - 웹 위치 안내: `src/shared/ui/map/MapToast.tsx`(새로 만듦), `src/shared/ui/map/SelectedPlaceMap.tsx`(지도 범위가 확정될 때마다 `settleKey`를 올려 토스트에 넘김), `src/app/globals.css`의 `.map-toast`
 - 앱 위치 안내: `apps/mobile/src/shared/map/MapToast.tsx`(Animated로 흐려짐), `apps/mobile/src/shared/map/useSearchMap.ts`(`settleKey`), `apps/mobile/src/shared/map/SearchMap.tsx`, `SearchMap.web.tsx`
-- 검색창: `packages/registration/src/use-registration.ts`, `src/features/place-registration/ui/PlaceRegistrationPanel.tsx`, `apps/mobile/src/widgets/registration/RegistrationScreen.tsx`
+- 검색창: `packages/registration/src/use-registration.ts`, `src/features/place-registration/ui/SearchPage.tsx`(2026-12-23 패널에서 옮김), `apps/mobile/src/widgets/registration/RegistrationScreen.tsx`
 - 테스트: `tests/product/default-location.spec.ts`(안내가 사라지는지), 검색창을 쓰던 제품·앱 화면 테스트의 선택자를 "장소 검색"으로 바꿈
 
 # Result

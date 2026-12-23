@@ -42,6 +42,8 @@ test("search pins, hover focus and explicit search-here preserve camera with no 
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   const pin = page.getByRole("button", {
@@ -58,12 +60,12 @@ test("search pins, hover focus and explicit search-here preserve camera with no 
     await row.hover();
     await expect(pin).toHaveAttribute("data-highlighted", "true");
     await expect(pin).toHaveCSS("transform", /1\.2/);
-    await page.getByLabel("장소 검색", { exact: true }).hover();
+    await page.getByRole("button", { name: /검색 열기$/ }).hover();
     await expect(pin).toHaveAttribute("data-highlighted", "false");
   }
   await row.focus();
   await expect(pin).toHaveAttribute("data-highlighted", "true");
-  await page.getByLabel("장소 검색", { exact: true }).focus();
+  await page.getByRole("button", { name: /검색 열기$/ }).focus();
   await expect(pin).toHaveAttribute("data-highlighted", "false");
   await page
     .getByRole("button", { name: "모의 지도 강남으로 이동", exact: true })
@@ -97,6 +99,8 @@ test("search pins, hover focus and explicit search-here preserve camera with no 
   expect(area.south).toBeLessThan(37.4979);
   expect(area.north).toBeGreaterThan(37.4979);
   expect(area.north).toBeLessThan(37.54);
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("맛집");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(
@@ -142,6 +146,8 @@ test("moving during an in-flight search keeps the new-area button after response
   await page
     .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
     .click();
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await page
@@ -174,6 +180,8 @@ test("search results that reach the limit say more may exist and how to narrow t
     }),
   );
   await page.goto("/map");
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("식당");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(
@@ -185,6 +193,8 @@ test("search results that reach the limit say more may exist and how to narrow t
 
   // 한도보다 적으면 안내하지 않는다
   await page.unroute("**/api/places/search?*");
+  // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+  await page.getByRole("button", { name: /검색 열기$/ }).click();
   await page.getByLabel("장소 검색", { exact: true }).fill("돈카츠");
   await page.getByRole("button", { name: "검색", exact: true }).click();
   await expect(

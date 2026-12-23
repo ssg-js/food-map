@@ -1494,8 +1494,8 @@ button:disabled[aria-pressed="true"] {
     bottom: 70px;
     right: 8px;
   }
-  .food-map-app .map-pane > .button {
-    bottom: 12px !important;
+  .food-map-app .map-pane > .map-locate-button {
+    bottom: 12px;
   }
 }
 
@@ -2541,4 +2541,504 @@ textarea,
     animation: none;
     transition: none;
   }
+}
+
+/* 화면에서만 숨기고 화면 읽기 프로그램에는 읽히는 글 */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ───────────────────────────────────────────────
+ * 네이버 지도형 지도 화면: 지도를 화면 가득 깔고, 위에 검색창과 카테고리 칩을 띄운다.
+ * 결과는 모바일에서 아래 시트, 데스크톱에서 검색창 아래 왼쪽 카드로 겹친다. docs/features/naver-style-map.md
+ * ─────────────────────────────────────────────── */
+.workspace.map-first {
+  --map-gap: 12px;
+  /* 검색창(48) + 간격(8) + 칩 줄(36) */
+  --map-top-height: 92px;
+  /* 모바일 결과 시트 높이: 지도 가운데(선택한 장소)가 가리지 않을 만큼, 검색창·칩은 덮지 않는다. */
+  --sheet-height: min(
+    46dvh,
+    calc(100% - var(--map-top-height) - 3 * var(--map-gap))
+  );
+}
+.food-map-app > .workspace.map-first {
+  position: relative;
+  display: block;
+  padding: 0;
+  gap: 0;
+}
+.food-map-app .workspace.map-first .map-pane {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.map-top {
+  position: absolute;
+  z-index: 40;
+  top: var(--map-gap);
+  left: var(--map-gap);
+  width: min(400px, calc(100% - 2 * var(--map-gap)));
+  display: grid;
+  gap: 8px;
+  pointer-events: none;
+}
+.map-top > * {
+  pointer-events: auto;
+}
+.map-search-bar {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
+}
+.map-search-open {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: #191f28;
+  font-size: 16px;
+  text-align: left;
+  cursor: text;
+}
+.map-search-open svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.map-search-placeholder {
+  color: #8b95a1;
+}
+.map-search-query {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.map-search-clear {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #6b7684;
+}
+.map-chip-bar {
+  display: flex;
+  gap: 6px;
+  height: 36px;
+  align-items: center;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 0 2px;
+}
+.map-chip-bar::-webkit-scrollbar {
+  display: none;
+}
+.map-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #e5e8eb;
+  border-radius: 999px;
+  background: #fff;
+  color: #333d4b;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+.map-chip:active {
+  transform: scale(0.96);
+}
+.map-chip.is-selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.map-chip-link {
+  color: var(--primary);
+}
+.map-chip-clear {
+  width: 32px;
+  padding: 0;
+  justify-content: center;
+  color: #6b7684;
+}
+.workspace.map-first .search-this-map {
+  top: calc(var(--map-gap) + var(--map-top-height) + 10px);
+  bottom: auto;
+}
+.workspace.map-first .map-toast {
+  top: calc(var(--map-gap) + var(--map-top-height) + 10px);
+}
+.workspace.map-first .mock-map-caption {
+  top: auto;
+  bottom: 64px;
+  right: auto;
+}
+/* 모의 지도(키 없이 개발·테스트할 때)의 지역 이동 버튼은 결과 시트·카드에 가리지 않게 확대 버튼 아래 오른쪽에 둔다. */
+.workspace.map-first .mock-map-presets {
+  top: calc(var(--map-gap) + var(--map-top-height) + 120px);
+  bottom: auto;
+  left: auto;
+  right: 12px;
+}
+.workspace.map-first .mock-map-zoom {
+  top: calc(var(--map-gap) + var(--map-top-height) + 12px);
+  bottom: auto;
+}
+
+/* 동그란 현재 위치 버튼 */
+.map-locate-button {
+  position: absolute;
+  z-index: 25;
+  right: 16px;
+  bottom: 24px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #e5e8eb;
+  border-radius: 50%;
+  background: #fff;
+  color: #333d4b;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
+}
+.map-locate-button:active {
+  transform: scale(0.94);
+}
+.map-locate-button.is-locating {
+  color: var(--primary);
+}
+.map-locate-button.is-locating svg {
+  animation: map-locate-pulse 1s ease-in-out infinite alternate;
+}
+@keyframes map-locate-pulse {
+  to {
+    opacity: 0.35;
+  }
+}
+
+/* 결과 시트 */
+.map-sheet {
+  position: absolute;
+  z-index: 35;
+  top: calc(var(--map-gap) + var(--map-top-height) + 10px);
+  left: var(--map-gap);
+  width: min(400px, calc(100% - 2 * var(--map-gap)));
+  max-height: calc(100% - var(--map-top-height) - 3 * var(--map-gap));
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 16%);
+  overflow: hidden;
+  animation: map-sheet-in 0.22s ease;
+}
+.map-sheet-grip {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.map-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d1d6db;
+}
+.map-sheet-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px 8px 16px;
+}
+.map-sheet-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+}
+.map-sheet-title span,
+.map-sheet-title em {
+  color: var(--primary);
+  font-style: normal;
+}
+.map-sheet-close {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #6b7684;
+}
+.map-sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 16px;
+}
+.map-sheet-body[hidden] {
+  display: none;
+}
+.map-sheet .search-results,
+.map-sheet .saved-on-map {
+  margin-top: 0;
+}
+.map-sheet .candidate-list {
+  max-height: none;
+  overflow: visible;
+}
+@keyframes map-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* 검색 페이지: 지도 위 검색창 자리에 입력칸을 고정하고, 아래에 최근 검색어를 보여준다. */
+.search-page-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 59;
+  background: rgb(0 0 0 / 8%);
+}
+.search-page {
+  position: absolute;
+  z-index: 60;
+  top: 0;
+  left: 0;
+  width: calc(400px + 2 * var(--map-gap));
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--map-gap);
+  pointer-events: none;
+}
+.search-page > * {
+  pointer-events: auto;
+}
+.search-page-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 0 4px;
+  background: #fff;
+  border: 1.5px solid var(--primary);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 14%);
+}
+.search-page-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  /* 16px 미만이면 iOS가 입력칸을 누를 때 화면을 확대한다. */
+  font-size: 16px;
+  color: #191f28;
+}
+.search-page-bar input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-page-back,
+.search-page-submit {
+  flex-shrink: 0;
+  min-width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #333d4b;
+}
+.search-page-submit {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 15px;
+}
+.search-page-submit:disabled {
+  color: #b0b8c1;
+}
+.search-page-body {
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: 8px;
+  padding: 14px 16px 16px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgb(0 0 0 / 14%);
+}
+.search-page-body .field-help {
+  margin: 0 0 14px;
+}
+.recent-searches-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.recent-searches-heading h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.recent-search-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.recent-search-list li {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #f2f4f6;
+}
+.recent-search-list li:last-child {
+  border-bottom: 0;
+}
+.recent-search-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #191f28;
+  font-size: 15px;
+  text-align: left;
+}
+.recent-search-item svg {
+  flex-shrink: 0;
+  color: #8b95a1;
+}
+.recent-search-item span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.recent-search-remove {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: #8b95a1;
+}
+
+@media (max-width: 700px) {
+  /* 모의 지도 지역 버튼: 모바일은 오른쪽 아래가 현재 위치 버튼 자리라 칩 아래 왼쪽에 둔다. */
+  .workspace.map-first .mock-map-presets {
+    top: calc(var(--map-gap) + var(--map-top-height) + 58px);
+    left: 12px;
+    right: auto;
+  }
+  .map-top {
+    right: var(--map-gap);
+    width: auto;
+  }
+  /* 칩 줄은 화면 끝까지 넘겨 볼 수 있게 양옆 여백을 줄 안쪽으로 옮긴다. */
+  .map-chip-bar {
+    margin: 0 calc(-1 * var(--map-gap));
+    padding: 0 var(--map-gap);
+  }
+  .map-sheet {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: var(--sheet-height);
+    max-height: none;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .map-sheet.is-collapsed {
+    height: auto;
+  }
+  /* 지도는 화면 가득 두고(네이버 지도처럼) 시트를 겹친다. 현재 위치 버튼만 시트 위로 올린다. */
+  .workspace.map-first.has-sheet .map-locate-button {
+    bottom: calc(var(--sheet-height) + 12px);
+  }
+  .workspace.map-first.has-sheet:has(.map-sheet.is-collapsed)
+    .map-locate-button {
+    bottom: 84px;
+  }
+  .search-page {
+    width: auto;
+    right: 0;
+    bottom: 0;
+    padding: var(--map-gap);
+    background: #fff;
+    pointer-events: auto;
+  }
+  .search-page-body {
+    margin-top: 0;
+    padding: 16px 4px;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-sheet {
+    animation: none;
+  }
+  .map-locate-button.is-locating svg {
+    animation: none;
+  }
+}
+/* '현 지도에서 검색'은 네이버 지도처럼 칩 아래 가운데의 둥근 알약 버튼으로 띄운다. */
+.food-map-app .workspace.map-first .search-this-map {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 14px;
 }

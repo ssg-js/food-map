@@ -204,12 +204,26 @@ export function useRegistration(api: RegistrationApi, ownerId: string) {
     !search.isFetching &&
     !save.isSuccess &&
     !newCategoryName.trim();
-  function submitSearch() {
-    if (!canSearch || !viewport) return;
-    const q = composedQuery;
+  /**
+   * 검색어를 제출한다. query를 넘기면(최근 검색어를 누른 경우 등) 입력칸도 그 글자로 바꾸고 바로 찾는다.
+   * 제출했으면 true를 돌려준다.
+   */
+  function submitSearch(query?: string): boolean {
+    const q =
+      query === undefined ? composedQuery : query.trim().replace(/\s+/g, " ");
+    if (
+      !viewport ||
+      busy ||
+      search.isFetching ||
+      q.length < MIN_SEARCH_LENGTH ||
+      q.length > 200
+    )
+      return false;
+    if (query !== undefined) setSearchInput(q);
     setSubmittedQuery(q);
     setSearchNotice(null);
     searchMutation.mutate({ kind: "search", query: q, viewport });
+    return true;
   }
   function searchHere() {
     if (!viewport || !submittedQuery || busy || searchMutation.isPending)

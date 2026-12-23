@@ -7,11 +7,14 @@ import {
   type EditableCategoryKind,
   type StoreChangeRequest,
 } from "./api";
+import type { MapViewport } from "./viewport";
 export interface CatalogPage {
   items: Restaurant[];
   total: number;
   page: number;
   pageSize: number;
+  /** 지도 범위(bounds)로 불렀을 때만: 범위 밖까지 센 전체 수 */
+  overall?: number;
 }
 export interface CatalogFilters {
   food: string[];
@@ -19,6 +22,8 @@ export interface CatalogFilters {
   dish?: string[];
   q?: string;
   page: number;
+  /** 있으면 이 지도 범위 안의 맛집만(최대 100곳, 페이지 없음) */
+  bounds?: MapViewport;
 }
 
 export function createCatalogApi(baseUrl = "", fetcher: typeof fetch = fetch) {
@@ -69,6 +74,7 @@ export function createCatalogApi(baseUrl = "", fetcher: typeof fetch = fetch) {
       filters.purpose.forEach((id) => q.append("purpose", id));
       filters.dish?.forEach((id) => q.append("dish", id));
       if (filters.q) q.set("q", filters.q);
+      if (filters.bounds) q.set("bounds", JSON.stringify(filters.bounds));
       const body = (await request(`/api/restaurants?${q}`)) as CatalogPage;
       if (!Array.isArray(body?.items) || typeof body.total !== "number")
         throw new Error("목록 응답을 확인해주세요.");

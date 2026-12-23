@@ -2,7 +2,7 @@ import { privateJson } from "./private-response";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./prisma";
-import type { Place } from "@food-map/registration";
+import { validViewport, type Place } from "@food-map/registration";
 import { storeChanges, type StoreChange } from "./store-changes";
 export const catalogSelect = {
   id: true,
@@ -108,9 +108,37 @@ export function savedSearchWhere(q: string): Prisma.RestaurantWhereInput {
     ],
   };
 }
+/** 목록 화면 한 페이지에 보여주는 맛집 수 */
+const LIST_PAGE_SIZE = 12;
+/** 지도 범위로 불러올 때 한 번에 돌려주는 최대 맛집 수(지도 핀 수) */
+export const MAP_PIN_LIMIT = 100;
+
+/** `bounds` 쿼리(JSON)를 읽는다. 없으면 null, 형식이 틀리면 "invalid". */
+function readBounds(url: URL) {
+  const raw = url.searchParams.get("bounds");
+  if (raw === null) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return validViewport(value) ? value : "invalid";
+  } catch {
+    return "invalid";
+  }
+}
+
+/**
+ * 저장한 맛집 목록. 카테고리(그룹 안 OR, 그룹 사이 AND)와 검색어로 거른다.
+ * `bounds`가 있으면 지도 범위 안의 맛집을 최대 MAP_PIN_LIMIT곳 돌려주고(페이지 없음),
+ * 범위 밖까지 센 전체 수(`overall`)를 함께 보내 "이 지도 안에는 없어요" 안내에 쓴다.
+ */
 export async function listCatalog(url: URL, ownerId: string) {
-  const page = Number(url.searchParams.get("page") || 1),
-    pageSize = 12;
+  const bounds = readBounds(url);
+  if (bounds === "invalid")
+    return privateJson(
+      { message: "지도 범위를 확인해주세요." },
+      { status: 400 },
+    );
+  const page = bounds ? 1 : Number(url.searchParams.get("page") || 1),
+    pageSize = bounds ? MAP_PIN_LIMIT : LIST_PAGE_SIZE;
   if (!Number.isSafeInteger(page) || page < 1 || page > 100000)
     return privateJson({ message: "페이지를 확인해주세요." }, { status: 400 });
   const groups = [
@@ -138,16 +166,26 @@ export async function listCatalog(url: URL, ownerId: string) {
       ...(q ? [savedSearchWhere(q)] : []),
     ],
   };
+  const inView: Prisma.RestaurantWhereInput = bounds
+    ? {
+        ...where,
+        latitude: { gte: bounds.south, lte: bounds.north },
+        longitude: { gte: bounds.west, lte: bounds.east },
+      }
+    : where;
   const [rows, total] = await prisma.$transaction([
     prisma.restaurant.findMany({
-      where,
+      where: inView,
       select: catalogSelect,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       skip: (page - 1) * pageSize,
       take: pageSize,
     }),
-    prisma.restaurant.count({ where }),
+    prisma.restaurant.count({ where: inView }),
   ]);
+  // 범위 밖까지 센 수는 범위 안에 하나도 없을 때만 필요하다(목록 모드는 total과 같다).
+  const overall =
+    bounds && total === 0 ? await prisma.restaurant.count({ where }) : total;
   const changes = await rowChanges(rows, ownerId);
   return privateJson(
     {
@@ -155,6 +193,7 @@ export async function listCatalog(url: URL, ownerId: string) {
       total,
       page,
       pageSize,
+      ...(bounds ? { overall } : {}),
     },
     { headers: { "Cache-Control": "private, no-store" } },
   );

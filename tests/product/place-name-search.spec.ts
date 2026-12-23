@@ -47,6 +47,8 @@ test("지명이 들어간 검색은 그 지역에서 찾고 지도를 옮기며,
     await page
       .getByRole("button", { name: "모의 지도 강남으로 이동", exact: true })
       .click();
+    // 지도 위 검색창을 누르면 검색 페이지가 열린다.
+    await page.getByRole("button", { name: /검색 열기$/ }).click();
     await page.getByLabel("장소 검색", { exact: true }).fill("성수동 맛집");
     await page.getByRole("button", { name: "검색", exact: true }).click();
 

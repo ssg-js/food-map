@@ -5,6 +5,7 @@ import {
   type MapViewport,
   type Place,
 } from "@food-map/registration";
+import { Icon } from "../icon";
 import { MapToast } from "./MapToast";
 import { PointMap } from "./PointMap";
 import { useLocationPermission } from "./useLocationPermission";
@@ -221,14 +222,16 @@ export function SelectedPlaceMap({
             : "현재 위치를 확인하거나 검색 결과에서 장소를 선택해주세요."}
         </div>
       )}
+      {/* 네이버 지도처럼 동그란 현재 위치 버튼. 위치는 CSS(.map-locate-button)가 화면마다 정한다. */}
       <button
         type="button"
-        className="button button-primary"
+        className={`map-locate-button${locating ? " is-locating" : ""}`}
         disabled={locating}
         onClick={() => locate(true)}
-        style={{ position: "absolute", right: 16, bottom: 24 }}
+        aria-label={locating ? "위치 확인 중" : "현재 위치 표시"}
+        title="현재 위치 표시"
       >
-        {locating ? "위치 확인 중…" : "현재 위치 표시"}
+        <Icon name="location" width={22} height={22} />
       </button>
       {blocked && helpOpen ? (
         <div

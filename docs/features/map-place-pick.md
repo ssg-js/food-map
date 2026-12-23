@@ -32,7 +32,7 @@
 | `src/shared/lib/map/google-map-provider.ts` | `clickableIcons: true`, POI 클릭 시 `placeId` 전달과 기본 정보 창 차단 |
 | `src/shared/ui/map/GooglePointMap.tsx` | Place ID가 있는 클릭만 `onPick`으로 전달 |
 | `src/shared/ui/map/MockPointMap.tsx` | 모의 장소 아이콘(`{이름} 장소 아이콘`) |
-| `src/shared/ui/map/SelectedPlaceMap.tsx`, `src/widgets/registration/ui/RegistrationWorkspace.tsx` | 등록 화면 연결(내 맛집 탭에서는 끔) |
+| `src/shared/ui/map/SelectedPlaceMap.tsx`, `src/widgets/registration/ui/RegistrationWorkspace.tsx` | 등록 화면 연결(카테고리 칩으로 내 맛집을 볼 때는 끔) |
 | `src/features/map-frame/ui/SearchMapBridge.tsx`, `apps/mobile/src/shared/map/useSearchMap.ts` | 앱 지도 프레임 → 앱 등록 화면 |
 
 새 환경 변수나 Google 설정은 필요 없다. 상세 조회는 기존 `GOOGLE_PLACES_API_KEY`(Places API (New))를 쓴다.

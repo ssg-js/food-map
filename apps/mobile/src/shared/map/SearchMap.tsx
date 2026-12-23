@@ -34,22 +34,40 @@ export function SearchMap({
         }
       />
       {flow.viewportDirty && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="현 지도에서 검색"
-          disabled={flow.busy || flow.search.isFetching}
-          onPress={flow.searchHere}
+        // 화면 폭과 상관없이 가운데에 오도록 가로 전체 줄 안에서 가운데 정렬한다(예전 left: 28%는 폭에 따라 치우쳤다).
+        <View
+          pointerEvents="box-none"
           style={{
             position: "absolute",
             top: 48,
-            left: "28%",
-            backgroundColor: "#3182f6",
-            padding: 12,
-            borderRadius: 12,
+            left: 0,
+            right: 0,
+            alignItems: "center",
           }}
         >
-          <Text style={{ color: "white" }}>현 지도에서 검색</Text>
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="현 지도에서 검색"
+            disabled={flow.busy || flow.search.isFetching}
+            onPress={flow.searchHere}
+            style={({ pressed }) => ({
+              backgroundColor: "#3182f6",
+              paddingVertical: 10,
+              paddingHorizontal: 16,
+              borderRadius: 999,
+              opacity: pressed ? 0.85 : 1,
+              shadowColor: "#000",
+              shadowOpacity: 0.16,
+              shadowRadius: 8,
+              shadowOffset: { width: 0, height: 2 },
+              elevation: 3,
+            })}
+          >
+            <Text style={{ color: "white", fontWeight: "600" }}>
+              {flow.search.isFetching ? "검색 중…" : "현 지도에서 검색"}
+            </Text>
+          </Pressable>
+        </View>
       )}
       <Pressable
         accessibilityRole="button"
