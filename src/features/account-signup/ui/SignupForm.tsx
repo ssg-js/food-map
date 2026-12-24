@@ -5,16 +5,23 @@ import {
   PASSWORD_MIN_LENGTH,
   SIGNUP_RULES_HINT,
   createAccountApi,
+  passwordConfirmationHint,
+  passwordLengthHint,
   signupInputError,
 } from "@food-map/registration";
 import { useState } from "react";
+import { PasswordField } from "./PasswordField";
 
 const api = createAccountApi();
 
 /** 공개 회원가입. 가입이 끝나면 같은 아이디·비밀번호로 바로 로그인한다. */
 export function SignupForm() {
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [password, setPassword] = useState(""),
+    [confirmation, setConfirmation] = useState(""),
+    // 비밀번호 칸을 처음 누른 순간부터 길이 안내를 보여 준다.
+    [passwordTouched, setPasswordTouched] = useState(false);
   return (
     <main className="account-page">
       <form
@@ -66,28 +73,27 @@ export function SignupForm() {
             autoCapitalize="none"
           />
         </label>
-        <label>
-          비밀번호
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={PASSWORD_MIN_LENGTH}
-            maxLength={PASSWORD_MAX_LENGTH}
-            autoComplete="new-password"
-          />
-        </label>
-        <label>
-          비밀번호 확인
-          <input
-            name="passwordConfirmation"
-            type="password"
-            required
-            minLength={PASSWORD_MIN_LENGTH}
-            maxLength={PASSWORD_MAX_LENGTH}
-            autoComplete="new-password"
-          />
-        </label>
+        <PasswordField
+          name="password"
+          label="비밀번호"
+          value={password}
+          onChange={setPassword}
+          onFocus={() => setPasswordTouched(true)}
+          hint={
+            passwordTouched || password ? passwordLengthHint(password) : null
+          }
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
+        />
+        <PasswordField
+          name="passwordConfirmation"
+          label="비밀번호 확인"
+          value={confirmation}
+          onChange={setConfirmation}
+          hint={passwordConfirmationHint(password, confirmation)}
+          minLength={PASSWORD_MIN_LENGTH}
+          maxLength={PASSWORD_MAX_LENGTH}
+        />
         <p>{SIGNUP_RULES_HINT} 비밀번호를 잊으면 복구 키로만 찾을 수 있어요.</p>
         <label className="account-check">
           <input name="acceptTerms" type="checkbox" />

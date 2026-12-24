@@ -1305,6 +1305,61 @@ button:disabled[aria-pressed="true"] {
   color: #d32f2f;
 }
 
+/* 회원가입 비밀번호 칸: 오른쪽 안 보기 버튼과 칸 바로 아래 즉시 안내. */
+.account-card .account-field {
+  display: grid;
+  gap: 8px;
+}
+.password-field {
+  position: relative;
+}
+.account-card .password-field input {
+  padding-right: 52px;
+}
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  translate: 0 -50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #8b95a1;
+  cursor: pointer;
+}
+.password-toggle:hover,
+.password-toggle[aria-pressed="true"] {
+  color: #333d4b;
+}
+.password-toggle:focus-visible {
+  outline: 2px solid #3182f6;
+  outline-offset: -2px;
+}
+.account-card .field-hint {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: -2px;
+  font-size: 13px;
+  animation: fade-in 0.16s ease-out;
+}
+.account-card .field-hint:empty {
+  display: none;
+}
+.account-card .field-hint.is-ok {
+  color: #1b8a4b;
+}
+.account-card .field-hint.is-error {
+  color: #d32f2f;
+}
+.account-card .password-field:has(input[aria-invalid="true"]) input {
+  border-color: #f04452;
+}
+
 /* Registration workspace owns the viewport; only its content panel scrolls. */
 .food-map-app {
   height: 100dvh;
