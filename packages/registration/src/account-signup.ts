@@ -31,3 +31,39 @@ export function signupInputError(input: SignupInput): string | null {
     return "서비스 이용 안내와 데이터 처리 안내에 동의해주세요.";
   return null;
 }
+
+/** 입력 칸 아래에 바로 보여 줄 안내. ok는 조건을 채움, error는 고쳐야 함. */
+export type FieldHint = { tone: "neutral" | "ok" | "error"; text: string };
+
+/** 비밀번호 칸을 처음 누른 순간부터 보여 주는 길이 안내. 입력할 때마다 글자 수가 바뀐다. */
+export function passwordLengthHint(password: string): FieldHint {
+  const length = password.length;
+  if (length > PASSWORD_MAX_LENGTH)
+    return {
+      tone: "error",
+      text: `${PASSWORD_MAX_LENGTH}자 이하로 입력해주세요 · 지금 ${length}자`,
+    };
+  if (length >= PASSWORD_MIN_LENGTH)
+    return { tone: "ok", text: `사용할 수 있는 길이예요 · ${length}자` };
+  return {
+    tone: "neutral",
+    text:
+      length === 0
+        ? `${PASSWORD_MIN_LENGTH}자 이상 입력해주세요`
+        : `${PASSWORD_MIN_LENGTH}자 이상 입력해주세요 · 지금 ${length}자`,
+  };
+}
+
+/**
+ * 비밀번호 확인 칸 안내. 비밀번호 길이만큼 다 입력하면 바로 일치 여부를 알려 주고,
+ * 그 전(아직 입력 중)에는 null을 돌려줘 아무것도 보이지 않게 한다.
+ */
+export function passwordConfirmationHint(
+  password: string,
+  confirmation: string,
+): FieldHint | null {
+  if (!confirmation || confirmation.length < password.length) return null;
+  return confirmation === password
+    ? { tone: "ok", text: "비밀번호가 일치해요" }
+    : { tone: "error", text: "비밀번호가 일치하지 않아요" };
+}

@@ -4,8 +4,11 @@ import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
   SIGNUP_RULES_HINT,
   createAccountApi,
+  passwordConfirmationHint,
+  passwordLengthHint,
   signupInputError,
 } from "@food-map/registration";
+import { PasswordInput } from "./PasswordInput";
 import { apiBaseUrl } from "../../../shared/api";
 import { ActionButton, Feedback } from "../../../shared/ui";
 
@@ -29,6 +32,8 @@ export function SignupScreen({
     [password, setPassword] = useState(""),
     [confirmation, setConfirmation] = useState(""),
     [acceptTerms, setAcceptTerms] = useState(false),
+    // 비밀번호 칸을 처음 누른 순간부터 길이 안내를 보여 준다.
+    [passwordTouched, setPasswordTouched] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const submit = async () => {
@@ -84,23 +89,20 @@ export function SignupScreen({
           onChangeText={setUsername}
           style={inputStyle}
         />
-        <TextInput
-          accessibilityLabel="비밀번호"
-          placeholder="비밀번호"
-          secureTextEntry
-          autoComplete="new-password"
+        <PasswordInput
+          label="비밀번호"
           value={password}
           onChangeText={setPassword}
-          style={inputStyle}
+          onFocus={() => setPasswordTouched(true)}
+          hint={
+            passwordTouched || password ? passwordLengthHint(password) : null
+          }
         />
-        <TextInput
-          accessibilityLabel="비밀번호 확인"
-          placeholder="비밀번호 확인"
-          secureTextEntry
-          autoComplete="new-password"
+        <PasswordInput
+          label="비밀번호 확인"
           value={confirmation}
           onChangeText={setConfirmation}
-          style={inputStyle}
+          hint={passwordConfirmationHint(password, confirmation)}
         />
         <Text>{SIGNUP_RULES_HINT}</Text>
         <Pressable

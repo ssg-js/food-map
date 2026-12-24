@@ -45,7 +45,7 @@ test("화면에서 가입하면 바로 로그인되고, 관리자 표시 없이 
   await expect(page).toHaveURL(/\/signup$/);
   await page.getByLabel("아이디").fill(username);
   await page.getByLabel("비밀번호", { exact: true }).fill(password);
-  await page.getByLabel("비밀번호 확인").fill(password);
+  await page.getByLabel("비밀번호 확인", { exact: true }).fill(password);
   await page.getByRole("button", { name: "가입하기" }).click();
   await expect(page.locator("#signup-form-error")).toContainText("동의");
   await page
@@ -65,6 +65,48 @@ test("화면에서 가입하면 바로 로그인되고, 관리자 표시 없이 
   } finally {
     await db.$disconnect();
   }
+});
+
+test("비밀번호 칸: 처음 누르면 조건이 보이고, 확인은 다 입력하면 바로 일치 여부가 보이며, 보기 버튼으로 글자를 확인한다", async ({
+  page,
+}) => {
+  await page.goto("/signup");
+  const input = page.getByLabel("비밀번호", { exact: true });
+  const confirm = page.getByLabel("비밀번호 확인", { exact: true });
+  // 누르기 전에는 안내가 없고, 누르자마자 길이 조건이 보인다.
+  await expect(page.getByText("12자 이상 입력해주세요")).toHaveCount(0);
+  await input.focus();
+  await expect(
+    page.getByText("12자 이상 입력해주세요", { exact: true }),
+  ).toBeVisible();
+  await input.fill("short");
+  await expect(
+    page.getByText("12자 이상 입력해주세요 · 지금 5자"),
+  ).toBeVisible();
+  await input.fill(password);
+  await expect(page.getByText(/사용할 수 있는 길이예요/)).toBeVisible();
+  // 확인 칸: 다 입력하기 전에는 조용하고, 길이가 차면 바로 알려 준다.
+  await confirm.fill(password.slice(0, 6));
+  await expect(page.getByText(/비밀번호가 일치/)).toHaveCount(0);
+  await confirm.fill(`${password.slice(0, -1)}X`);
+  await expect(page.getByText("비밀번호가 일치하지 않아요")).toBeVisible();
+  await expect(confirm).toHaveAttribute("aria-invalid", "true");
+  await confirm.fill(password);
+  await expect(page.getByText("비밀번호가 일치해요")).toBeVisible();
+  await expect(confirm).not.toHaveAttribute("aria-invalid", "true");
+  // 보기 버튼: 글자가 보이고, 다시 누르면 숨긴다. 칸의 포커스는 그대로다.
+  await input.focus();
+  await expect(input).toHaveAttribute("type", "password");
+  await page
+    .getByRole("button", { name: "비밀번호 보기", exact: true })
+    .click();
+  await expect(input).toHaveAttribute("type", "text");
+  await expect(input).toBeFocused();
+  await expect(confirm).toHaveAttribute("type", "password");
+  await page
+    .getByRole("button", { name: "비밀번호 숨기기", exact: true })
+    .click();
+  await expect(input).toHaveAttribute("type", "password");
 });
 
 test("가입 API: 다른 출처·중복 아이디·잘못된 입력을 막고, 관리자를 만들 수 없다", async ({
