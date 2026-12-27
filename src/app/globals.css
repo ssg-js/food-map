@@ -3131,3 +3131,8 @@ textarea,
   border-radius: 999px;
   font-size: 14px;
 }
+
+/* 칩 줄은 하나지만 의미는 둘(지도 보기, 내 카테고리)이다. 묶음은 배치에 끼어들지 않는다. */
+.map-chip-group {
+  display: contents;
+}
