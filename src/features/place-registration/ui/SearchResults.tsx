@@ -3,12 +3,15 @@ import {
   PLACE_DATA_CREDIT,
   SEARCH_RESULTS_CAPPED_NOTICE,
   searchResultsCapped,
+  useShowMore,
   type RegistrationController,
 } from "@food-map/registration";
 import { Icon } from "@/shared/ui/icon";
 import type { ReactNode } from "react";
 import type { Place } from "@food-map/registration";
 import { PlaceCandidateRow } from "./PlaceCandidateRow";
+
+const NO_PLACES: readonly Place[] = [];
 
 /** 검색 결과 시트의 제목. 지명으로 찾았으면 "성수동 주변"을 앞에 붙인다. */
 export function searchResultsTitle(flow: RegistrationController): string {
@@ -30,6 +33,7 @@ export function SearchResults({
   /** 가게마다 덧붙일 내용. 다른 기능(별점·키워드)은 화면 조합 쪽에서 넘긴다. */
   renderExtra?: (place: Place) => ReactNode;
 }) {
+  const more = useShowMore(flow.search.data ?? NO_PLACES);
   return (
     <div className="search-results" aria-busy={flow.search.isFetching}>
       {flow.search.isFetching && (
@@ -66,7 +70,7 @@ export function SearchResults({
             </div>
           ) : (
             <ul className="candidate-list">
-              {flow.search.data.map((place) => (
+              {more.visible.map((place) => (
                 <li
                   key={place.placeId}
                   onMouseEnter={() => flow.setHoveredId(place.placeId)}
@@ -89,6 +93,15 @@ export function SearchResults({
                 </li>
               ))}
             </ul>
+          )}
+          {more.remaining > 0 && (
+            <button
+              type="button"
+              className="button button-secondary show-more"
+              onClick={more.showMore}
+            >
+              더 보기 · {more.remaining}곳 남음
+            </button>
           )}
           <p className="provider-credit">가게 정보 제공 {PLACE_DATA_CREDIT}</p>
         </>

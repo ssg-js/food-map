@@ -165,8 +165,8 @@ test("search results that reach the limit say more may exist and how to narrow t
   page,
 }) => {
   await login(page);
-  // 모의 데이터는 3곳뿐이라 응답만 한도(30곳)로 바꿔 화면 안내를 확인한다. docs/features/search-result-limit.md
-  const LIMIT = 30;
+  // 모의 데이터는 3곳뿐이라 응답만 한도(100곳)로 바꿔 화면 안내를 확인한다. docs/features/search-result-limit.md
+  const LIMIT = 100;
   await page.route("**/api/places/search?*", (route) =>
     route.fulfill({
       json: {
@@ -188,8 +188,19 @@ test("search results that reach the limit say more may exist and how to narrow t
     page.getByRole("heading", { name: `검색 결과 ${LIMIT}곳` }),
   ).toBeVisible();
   await expect(page.getByRole("note")).toHaveText(
-    /가까운 순으로 30곳까지 보여줘요. 찾는 가게가 없으면 지도를 확대/,
+    /가까운 순으로 100곳까지 보여줘요. 찾는 가게가 없으면 지도를 확대/,
   );
+
+  // 목록은 30곳씩 나눠 보이고, 더 보기를 누르면 이어진다.
+  const rows = page.locator(".candidate-row");
+  await expect(rows).toHaveCount(30);
+  const more = page.getByRole("button", { name: /^더 보기/ });
+  await expect(more).toHaveText("더 보기 · 70곳 남음");
+  for (const count of [60, 90, 100]) {
+    await more.click();
+    await expect(rows).toHaveCount(count);
+  }
+  await expect(more).toHaveCount(0);
 
   // 한도보다 적으면 안내하지 않는다
   await page.unroute("**/api/places/search?*");

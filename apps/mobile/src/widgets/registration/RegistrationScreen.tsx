@@ -26,6 +26,7 @@ import {
   naverMapSearchUrl,
   PLACE_DATA_CREDIT,
   SEARCH_RESULTS_CAPPED_NOTICE,
+  useShowMore,
   searchResultsCapped,
   useRegistration,
   type Place,
@@ -36,6 +37,8 @@ import { api } from "../../shared/api";
 import { theme as t } from "../../shared/theme";
 import { ActionButton, Feedback } from "../../shared/ui";
 import { SearchMap } from "../../shared/map/SearchMap";
+
+const NO_PLACES: readonly Place[] = [];
 
 function Candidate({
   place,
@@ -177,6 +180,7 @@ function CategoryGroups({ flow }: { flow: RegistrationController }) {
 export function RegistrationScreen() {
   const { ownerId } = usePersonalAuth();
   const flow = useRegistration(api, ownerId);
+  const more = useShowMore(flow.search.data ?? NO_PLACES);
   const insets = useSafeAreaInsets();
   const search = useRef<ComponentRef<typeof TextInput>>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -368,7 +372,7 @@ export function RegistrationScreen() {
                     </Feedback>
                   ) : (
                     <View>
-                      {flow.search.data.map((place) => (
+                      {more.visible.map((place) => (
                         <Candidate
                           key={place.placeId}
                           place={place}
@@ -380,6 +384,13 @@ export function RegistrationScreen() {
                           onHighlight={flow.setHoveredId}
                         />
                       ))}
+                      {more.remaining > 0 && (
+                        <ActionButton
+                          secondary
+                          label={`더 보기 · ${more.remaining}곳 남음`}
+                          onPress={more.showMore}
+                        />
+                      )}
                     </View>
                   )}
                   <Text

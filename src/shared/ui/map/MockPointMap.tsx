@@ -6,7 +6,11 @@ import {
   wrapLongitude,
 } from "@food-map/registration";
 import type { PointProps } from "./PointMap";
+import { pinHtml, worldWidth } from "@/shared/lib/map";
 import { fitCamera } from "./fit-points";
+import { PinGroupList } from "./PinGroupList";
+import { usePinGroups } from "./usePinGroups";
+import { usePinPopup } from "./usePinPopup";
 export function MockPointMap(props: PointProps) {
   const { onViewportChange } = props;
   const element = useRef<HTMLDivElement>(null),
@@ -66,6 +70,14 @@ export function MockPointMap(props: PointProps) {
     const next = fitCamera(points, size.width, size.height);
     if (next) setCamera(next);
   }
+  const items = usePinGroups(
+    points,
+    worldWidth(bounds.west, bounds.east, size.width),
+    props.ratings,
+    props.activeId,
+  );
+  const popup = usePinPopup();
+  const openGroup = items.find((i) => i.group.id === popup.openId)?.group;
   const width = (bounds.east - bounds.west + 360) % 360 || 360;
   const presets = [
     { name: "성수", latitude: 37.5455, longitude: 127.0543 },
@@ -90,7 +102,8 @@ export function MockPointMap(props: PointProps) {
           "repeating-linear-gradient(35deg,#e8edf1 0px,#e8edf1 65px,white 65px,white 80px)",
       }}
       onPointerDown={(e) => {
-        if ((e.target as HTMLElement).closest("button")) return;
+        if ((e.target as HTMLElement).closest("button, .pin-list")) return;
+        popup.close();
         drag.current = {
           x: e.clientX,
           y: e.clientY,
@@ -133,33 +146,50 @@ export function MockPointMap(props: PointProps) {
         <small>드래그로 이동 · 확대/축소 가능</small>
       </div>
       <div aria-label="지도 핀">
-        {props.points
-          ?.filter((p) => inViewport(p, bounds))
-          .map((p, i) => (
-            <button
-              key={p.id}
-              aria-label={`${p.title} 핀`}
-              data-place-id={p.id}
-              data-latitude={p.latitude}
-              data-longitude={p.longitude}
-              data-highlighted={props.activeId === p.id}
-              className="search-map-pin"
-              style={{
-                left: `${(((p.longitude - bounds.west + 360) % 360) / width) * 100}%`,
-                top: `${((bounds.north - p.latitude) / (bounds.north - bounds.south)) * 100}%`,
-                transform: `translate(-50%,-50%) scale(${props.activeId === p.id ? 1.2 : 1})`,
-                zIndex: props.activeId === p.id ? 20 : 10,
-              }}
-              onMouseEnter={() => props.onHover?.(p.id)}
-              onMouseLeave={() => props.onHover?.(null)}
-              onFocus={() => props.onHover?.(p.id)}
-              onBlur={() => props.onHover?.(null)}
-              onClick={() => props.onSelect?.(p.id)}
-              title={p.title}
-            >
-              {i + 1}
-            </button>
-          ))}
+        {items
+          .filter(({ group }) => inViewport(group, bounds))
+          .map(({ group, pin, active }) => {
+            const single = group.members.length === 1;
+            return (
+              <button
+                key={group.id}
+                aria-label={
+                  single ? `${pin.name} 핀` : `${pin.name} 외 ${pin.more}곳 핀`
+                }
+                aria-expanded={single ? undefined : popup.openId === group.id}
+                data-place-id={group.id}
+                data-latitude={group.latitude}
+                data-longitude={group.longitude}
+                data-highlighted={active}
+                className="search-map-pin map-pin"
+                data-active={active}
+                style={{
+                  left: `${(((group.longitude - bounds.west + 360) % 360) / width) * 100}%`,
+                  top: `${((bounds.north - group.latitude) / (bounds.north - bounds.south)) * 100}%`,
+                  zIndex: active ? 20 : 10,
+                }}
+                onPointerEnter={(e) => {
+                  if (e.pointerType !== "mouse") return;
+                  if (single) props.onHover?.(group.id);
+                  else popup.hover(group.id);
+                }}
+                onPointerLeave={(e) => {
+                  if (e.pointerType !== "mouse") return;
+                  if (single) props.onHover?.(null);
+                  else popup.leave();
+                }}
+                onFocus={() => single && props.onHover?.(group.id)}
+                onBlur={() => single && props.onHover?.(null)}
+                onClick={() => {
+                  if (!single) return popup.pin(group.id);
+                  popup.close();
+                  props.onSelect?.(group.id);
+                }}
+                title={single ? pin.name : undefined}
+                dangerouslySetInnerHTML={{ __html: pinHtml(pin) }}
+              />
+            );
+          })}
       </div>
       {props.userLocation && inViewport(props.userLocation, bounds) && (
         <div
@@ -187,7 +217,7 @@ export function MockPointMap(props: PointProps) {
           <div
             aria-label={props.title}
             role="img"
-            className="search-map-pin"
+            className="search-map-pin is-plain"
             style={{
               left: `${(((props.longitude - bounds.west + 360) % 360) / width) * 100}%`,
               top: `${((bounds.north - props.latitude) / (bounds.north - bounds.south)) * 100}%`,
@@ -197,6 +227,29 @@ export function MockPointMap(props: PointProps) {
             1
           </div>
         )}
+      {openGroup && inViewport(openGroup, bounds) && (
+        <PinGroupList
+          key={openGroup.id}
+          members={openGroup.members}
+          ratings={props.ratings}
+          x={
+            (((openGroup.longitude - bounds.west + 360) % 360) / width) *
+            size.width
+          }
+          y={
+            ((bounds.north - openGroup.latitude) /
+              (bounds.north - bounds.south)) *
+            size.height
+          }
+          onSelect={(id) => {
+            popup.close();
+            props.onSelect?.(id);
+          }}
+          onClose={popup.close}
+          onEnter={popup.keep}
+          onLeave={popup.leave}
+        />
+      )}
       <div className="mock-map-zoom">
         <button
           aria-label="지도 확대"

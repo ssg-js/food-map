@@ -6,6 +6,8 @@ import {
   type SearchMapEvent,
 } from "@food-map/registration";
 import { PointMap } from "@/shared/ui/map";
+/** 앱이 보내는 지도 상태의 최대 글자 수. 가게 100곳(한 곳 수백 자)이 들어갈 만큼 둔다. */
+const MAX_MESSAGE_LENGTH = 200_000;
 const initial: SearchMapState = {
   type: "map-state",
   center: { latitude: 37.5665, longitude: 126.978 },
@@ -30,7 +32,7 @@ export function SearchMapBridge({ mode }: { mode: "mock" | "live" }) {
       try {
         const data =
           typeof event.data === "string"
-            ? event.data.length < 30000
+            ? event.data.length < MAX_MESSAGE_LENGTH
               ? JSON.parse(event.data)
               : null
             : event.data;
@@ -48,7 +50,16 @@ export function SearchMapBridge({ mode }: { mode: "mock" | "live" }) {
   const points = useMemo(
     () =>
       state.points.flatMap((p) =>
-        p.location ? [{ id: p.placeId, title: p.name, ...p.location }] : [],
+        p.location
+          ? [
+              {
+                id: p.placeId,
+                title: p.name,
+                category: p.category,
+                ...p.location,
+              },
+            ]
+          : [],
       ),
     [state.points],
   );

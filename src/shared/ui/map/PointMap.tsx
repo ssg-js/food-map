@@ -1,15 +1,19 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MockPointMap } from "./MockPointMap";
 import type { Marker } from "@/shared/lib/map";
 import type { MapCoordinate, MapViewport } from "@food-map/registration";
-import { NAVER_AUTH_FAILURE_EVENT, NaverMapProvider } from "@/shared/lib/map";
-export type MapPoint = {
-  id: string;
-  latitude: number;
-  longitude: number;
-  title: string;
-};
+import {
+  NAVER_AUTH_FAILURE_EVENT,
+  NaverMapProvider,
+  toWorldPixel,
+  worldWidth,
+  type PinPoint,
+} from "@/shared/lib/map";
+import { PinGroupList } from "./PinGroupList";
+import { usePinGroups } from "./usePinGroups";
+import { usePinPopup } from "./usePinPopup";
+export type MapPoint = PinPoint;
 export type PointProps = {
   onViewportChange?: (bounds: MapViewport) => void;
   activeId?: string | null;
@@ -23,6 +27,8 @@ export type PointProps = {
   userLocation?: MapCoordinate;
   centerRevision?: number;
   points?: MapPoint[];
+  /** 가게 id별 평균 별점. 핀 목록과 따로 받아, 늦게 와도 지도를 다시 맞추지 않는다. */
+  ratings?: Readonly<Record<string, number | null>>;
   onSelect?: (id: string) => void;
 };
 function LivePointMap({
@@ -30,6 +36,7 @@ function LivePointMap({
   longitude,
   title,
   points,
+  ratings,
   onSelect,
   showMarker = true,
   userLocation,
@@ -42,7 +49,19 @@ function LivePointMap({
     provider = useRef<NaverMapProvider | null>(null),
     initial = useRef({ latitude, longitude });
   const [ready, setReady] = useState(false),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [world, setWorld] = useState<number | null>(null),
+    [anchor, setAnchor] = useState<{ x: number; y: number } | null>(null);
+  const items = usePinGroups(points, world, ratings, activeId);
+  const {
+    openId,
+    hover: hoverPopup,
+    pin: pinPopup,
+    leave: leavePopup,
+    keep: keepPopup,
+    close: closePopup,
+  } = usePinPopup();
+  const openGroup = items.find((i) => i.group.id === openId)?.group;
   useEffect(() => {
     if (!container.current) return;
     let active = true;
@@ -79,12 +98,14 @@ function LivePointMap({
   useEffect(() => {
     if (!ready || !provider.current) return;
     const map = provider.current;
-    const markers: Marker[] = (points || []).map((p) => ({
-      id: p.id,
-      coordinate: { latitude: p.latitude, longitude: p.longitude },
-      title: p.title,
+    const markers: Marker[] = items.map(({ group, pin }) => ({
+      id: group.id,
+      coordinate: { latitude: group.latitude, longitude: group.longitude },
+      // 겹친 핀은 목록이 뜨므로 브라우저 기본 말풍선을 쓰지 않는다.
+      title: pin.more ? "" : pin.name,
+      pin,
     }));
-    if (!markers.length && showMarker && !userLocation)
+    if (!points?.length && showMarker && !userLocation)
       markers.push({
         id: "selected-place",
         coordinate: { latitude, longitude },
@@ -108,16 +129,16 @@ function LivePointMap({
     for (const m of map.getMarkers())
       if (!ids.has(m.id)) map.removeMarker(m.id);
     for (const marker of markers) map.updateMarker(marker);
-    map.highlightMarker(activeId || null);
+    map.highlightMarker(items.find((i) => i.active)?.group.id ?? null);
   }, [
     ready,
+    items,
     points,
     showMarker,
     userLocation,
     title,
     latitude,
     longitude,
-    activeId,
   ]);
   // 핀 목록이 바뀔 때만 카메라를 맞춘다. hover·선택 강조로 다시 맞추면 사용자가 옮긴 지도가 되돌아간다.
   // points는 호출하는 쪽에서 useMemo로 고정한다(SelectedPlaceMap, useSavedOnMap).
@@ -125,6 +146,28 @@ function LivePointMap({
     if (ready && fitToPoints && points?.length)
       provider.current?.fitPoints(points);
   }, [ready, fitToPoints, points]);
+  // 확대 수준(핀 겹침 계산용)은 움직임이 멈춘 뒤에만 다시 잰다.
+  useEffect(() => {
+    const map = provider.current;
+    if (!ready || !map) return;
+    const measure = () => {
+      const b = map.getBounds();
+      const width = container.current?.clientWidth;
+      if (b && width)
+        setWorld(
+          worldWidth(b.southwest.longitude, b.northeast.longitude, width),
+        );
+    };
+    map.on("idle", measure);
+    map.on("bounds_changed", closePopup);
+    map.on("click", closePopup);
+    measure();
+    return () => {
+      map.off("idle", measure);
+      map.off("bounds_changed", closePopup);
+      map.off("click", closePopup);
+    };
+  }, [ready, closePopup]);
   useEffect(() => {
     const map = provider.current;
     if (!ready || !map || !onViewportChange) return;
@@ -155,10 +198,51 @@ function LivePointMap({
   useEffect(() => {
     const map = provider.current;
     if (!ready || !map) return;
-    const click = (e: { markerId: string }) => onSelect?.(e.markerId);
+    const place = (id: string) => {
+      const group = items.find((i) => i.group.id === id)?.group;
+      const b = map.getBounds();
+      const width = container.current?.clientWidth;
+      if (!group || group.members.length < 2 || !b || !width) return false;
+      const scale = worldWidth(
+        b.southwest.longitude,
+        b.northeast.longitude,
+        width,
+      );
+      const origin = toWorldPixel(
+        {
+          latitude: b.northeast.latitude,
+          longitude: b.southwest.longitude,
+        },
+        scale,
+      );
+      const point = toWorldPixel(group, scale);
+      setAnchor({ x: point.x - origin.x, y: point.y - origin.y });
+      return true;
+    };
+    const click = (e: { markerId: string }) => {
+      if (place(e.markerId)) return pinPopup(e.markerId);
+      closePopup();
+      onSelect?.(e.markerId);
+    };
+    const over = (e: { markerId: string }) => {
+      if (place(e.markerId)) hoverPopup(e.markerId);
+    };
     map.on("marker_click", click);
-    return () => map.off("marker_click", click);
-  }, [ready, onSelect]);
+    map.on("marker_over", over);
+    map.on("marker_out", leavePopup);
+    return () => {
+      map.off("marker_click", click);
+      map.off("marker_over", over);
+      map.off("marker_out", leavePopup);
+    };
+  }, [ready, onSelect, items, pinPopup, hoverPopup, leavePopup, closePopup]);
+  const selectMember = useCallback(
+    (id: string) => {
+      closePopup();
+      onSelect?.(id);
+    },
+    [closePopup, onSelect],
+  );
   return (
     <div
       role="region"
@@ -169,6 +253,18 @@ function LivePointMap({
       style={{ position: "absolute", inset: 0 }}
     >
       <div ref={container} style={{ position: "absolute", inset: 0 }} />
+      {openGroup && anchor && (
+        <PinGroupList
+          key={openGroup.id}
+          members={openGroup.members}
+          ratings={ratings}
+          {...anchor}
+          onSelect={selectMember}
+          onClose={closePopup}
+          onEnter={keepPopup}
+          onLeave={leavePopup}
+        />
+      )}
       {!ready && !error && (
         <p role="status" className="map-location-status loading">
           지도를 불러오고 있어요.
