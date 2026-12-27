@@ -3,6 +3,8 @@ import { createRegistrationApi, useRegistration } from "@food-map/registration";
 import { SelectedPlaceMap } from "@/shared/ui/map";
 import {
   MapSearchBar,
+  NEARBY_QUERY,
+  NearbyChip,
   PlaceDetailCard,
   SearchNotice,
   SearchPage,
@@ -47,6 +49,13 @@ export function RegistrationWorkspace({
     recent.add(q);
     saved.clear();
     searchPage.closePage();
+  }
+  /** 지금 결과가 "주변 음식점"(검색어 없이 지도 안 전체)인지 */
+  const nearby = searchMode && flow.submittedQuery === NEARBY_QUERY;
+  function toggleNearby() {
+    if (nearby) return flow.startAgain();
+    // 직접 입력한 검색이 아니므로 최근 검색어에는 남기지 않는다.
+    if (flow.submitSearch(NEARBY_QUERY)) saved.clear();
   }
   function toggleChip(id: string) {
     if (flow.busy) return;
@@ -131,11 +140,25 @@ export function RegistrationWorkspace({
       </section>
       <div className="map-top" id="map-search">
         <MapSearchBar
-          query={searchMode ? flow.submittedQuery : ""}
-          onOpen={searchPage.openPage}
+          query={searchMode && !nearby ? flow.submittedQuery : ""}
+          onOpen={() => {
+            // 칩으로 찾은 뒤에는 입력칸을 비워 바로 새 검색어를 쓰게 한다.
+            if (nearby) flow.setSearchInput("");
+            searchPage.openPage();
+          }}
           onClear={flow.startAgain}
         />
-        <CategoryChipBar saved={saved} onToggle={toggleChip} />
+        <CategoryChipBar
+          saved={saved}
+          onToggle={toggleChip}
+          leading={
+            <NearbyChip
+              active={nearby}
+              disabled={!flow.viewport || flow.busy || flow.search.isFetching}
+              onToggle={toggleNearby}
+            />
+          }
+        />
       </div>
       {sheet}
       {searchPage.open && (

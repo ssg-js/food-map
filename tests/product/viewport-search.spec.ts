@@ -325,3 +325,38 @@ test("mobile result sheet collapses and expands by dragging its handle", async (
   await sheet.getByRole("button", { name: "검색 결과 지우기" }).click();
   await expect(sheet).toHaveCount(0);
 });
+
+test("nearby chip lists every restaurant in the current map without typing, and searches again after moving", async ({
+  page,
+}) => {
+  await login(page);
+  await page.goto("/map");
+  await page
+    .getByRole("button", { name: "모의 지도 성수로 이동", exact: true })
+    .click();
+  const chip = page.getByRole("button", { name: "주변 음식점", exact: true });
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.locator(".candidate-row").filter({ hasText: "모의 돈카츠 성수점" }),
+  ).toBeVisible();
+  // 직접 입력한 검색이 아니므로 검색창에는 안내 문구가 그대로 보인다.
+  await expect(
+    page.getByRole("button", { name: "장소 검색 열기", exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "모의 지도 강남으로 이동", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "현 지도에서 검색", exact: true })
+    .click();
+  await expect(
+    page.locator(".candidate-row").filter({ hasText: "모의 평양냉면 강남점" }),
+  ).toBeVisible();
+  await expect(
+    page.locator(".candidate-row").filter({ hasText: "성수점" }),
+  ).toHaveCount(0);
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".candidate-row")).toHaveCount(0);
+});

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { SavedOnMap } from "../hooks/useSavedOnMap";
 
 /**
@@ -9,15 +10,20 @@ import type { SavedOnMap } from "../hooks/useSavedOnMap";
 export function CategoryChipBar({
   saved,
   onToggle = saved.toggle,
+  leading,
 }: {
   saved: SavedOnMap;
   /** 칩을 눌렀을 때. 화면이 검색 결과 지우기 같은 일을 함께 하려면 넘긴다. */
   onToggle?: (id: string) => void;
+  /** 카테고리보다 앞에 두는 칩(주변 음식점). 카테고리를 불러오기 전에도 보인다. */
+  leading?: ReactNode;
 }) {
-  if (saved.categoriesStatus !== "success") return null;
+  if (saved.categoriesStatus !== "success")
+    return leading ? <div className="map-chip-bar">{leading}</div> : null;
   if (!saved.chips.length)
     return (
       <div className="map-chip-bar" role="group" aria-label="내 카테고리">
+        {leading}
         <Link href="/categories" className="map-chip map-chip-link">
           + 카테고리 만들기
         </Link>
@@ -25,6 +31,7 @@ export function CategoryChipBar({
     );
   return (
     <div className="map-chip-bar" role="group" aria-label="내 카테고리">
+      {leading}
       {saved.active && (
         <button
           type="button"
