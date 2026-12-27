@@ -18,10 +18,10 @@ export function ServicePolicy({
         <ServicePolicyLinks />
       </header>
       <main className="policy-document">
-        <p className="policy-version">2026년 11월 17일 · 운영 전 검토 초안</p>
+        <p className="policy-version">2026년 12월 27일 · 운영 전 검토 초안</p>
         <h1>{title}</h1>
         <p className="policy-draft">
-          현재 개인용 서비스의 코드 동작을 설명하는 안내입니다. 운영자 정보,
+          현재 서비스의 코드 동작을 설명하는 안내입니다. 운영자 정보,
           호스팅·보관 정책과 요청 처리 경로는 배포 전에 확정해야 합니다.
         </p>
         {children}

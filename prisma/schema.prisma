@@ -42,6 +42,7 @@ model Restaurant {
   @@unique([ownerId, storeId])
   @@unique([ownerId, id])
   @@index([ownerId, createdAt])
+  @@index([storeId])
 }
 
 model Category {
@@ -103,6 +104,42 @@ model User {
   restaurants     Restaurant[]
   categories      Category[]
   adminPasskeys   AdminPasskey[]
+  /// 다른 사람에게 보이는 이름. 없으면 공개 프로필과 리뷰를 쓸 수 없다. docs/features/public-map.md
+  nickname        String?
+  /// 중복 비교용(소문자)
+  nicknameKey     String?        @unique
+  /// 저장 목록을 공공지도에 공개하는지
+  publicSaves     Boolean        @default(true)
+  reviews         Review[]
+  followers       Follow[]       @relation("followee")
+  following       Follow[]       @relation("follower")
+}
+
+/// 공공데이터 가게(상가업소번호)에 남긴 별점과 리뷰. 가게마다 한 사람 하나. docs/features/public-map.md
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  storeId   String
+  /// 1~5 (DB CHECK로도 막는다)
+  rating    Int
+  text      String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, storeId])
+  @@index([storeId, updatedAt])
+}
+
+model Follow {
+  followerId String
+  follower   User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  followeeId String
+  followee   User     @relation("followee", fields: [followeeId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([followerId, followeeId])
+  @@index([followeeId])
 }
 
 model Session {

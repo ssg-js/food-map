@@ -18,6 +18,16 @@ import {
   SavedOnMapPanel,
   useSavedOnMap,
 } from "@/features/saved-restaurants";
+import {
+  FollowedOnMapPanel,
+  FollowingChip,
+  useFollowedOnMap,
+} from "@/features/followed-places";
+import {
+  PlaceReviews,
+  PlaceSocialLine,
+  usePlaceSocial,
+} from "@/features/place-reviews";
 import { MapSheet } from "./MapSheet";
 const api = createRegistrationApi();
 
@@ -25,29 +35,39 @@ const api = createRegistrationApi();
  * 지도 화면. 네이버 지도처럼 지도를 화면 가득 깔고, 위에 검색창과 내 카테고리 칩을 띄운다.
  * - 검색창을 누르면 검색 페이지(입력칸 + 최근 검색어)가 열리고, 검색하면 결과가 시트와 지도 핀으로 나온다.
  * - 칩을 고르면 지금 지도 범위 안의 저장 맛집이 시트와 핀으로 나온다.
- * 검색 결과와 내 맛집은 한 번에 하나만 보여준다: 하나를 켜면 다른 하나를 끈다.
+ * - "팔로잉"을 켜면 내가 팔로우한 사람들이 저장한 맛집이 나온다.
+ * 검색 결과·내 맛집·팔로잉은 한 번에 하나만 보여준다: 하나를 켜면 나머지를 끈다.
  */
 export function RegistrationWorkspace({
   ownerId,
+  operator,
   mode,
   mapKey,
 }: {
   ownerId: string;
+  operator: boolean;
   mode: "mock" | "live";
   mapKey: string;
 }) {
   const flow = useRegistration(api, ownerId);
   const saved = useSavedOnMap(ownerId, flow.viewport);
+  const followed = useFollowedOnMap(ownerId, flow.viewport);
   const recent = useRecentSearches(ownerId);
   const searchPage = useSearchPage();
   const savedMode = saved.active;
-  const searchMode = !savedMode && flow.resultsVisible;
+  const followedMode = !savedMode && followed.active;
+  const searchMode = !savedMode && !followedMode && flow.resultsVisible;
+  const social = usePlaceSocial(
+    ownerId,
+    searchMode ? (flow.search.data ?? []).map((p) => p.placeId) : [],
+  );
 
   function submitSearch(query?: string) {
     const q = (query ?? flow.searchInput).trim();
     if (!flow.submitSearch(query)) return;
     recent.add(q);
     saved.clear();
+    followed.setActive(false);
     searchPage.closePage();
   }
   /** 지금 결과가 "주변 음식점"(검색어 없이 지도 안 전체)인지 */
@@ -55,19 +75,36 @@ export function RegistrationWorkspace({
   function toggleNearby() {
     if (nearby) return flow.startAgain();
     // 직접 입력한 검색이 아니므로 최근 검색어에는 남기지 않는다.
-    if (flow.submitSearch(NEARBY_QUERY)) saved.clear();
+    if (!flow.submitSearch(NEARBY_QUERY)) return;
+    saved.clear();
+    followed.setActive(false);
+  }
+  function toggleFollowing() {
+    if (flow.busy) return;
+    if (flow.resultsVisible) flow.startAgain();
+    else flow.clearSelection();
+    saved.clear();
+    followed.setActive(!followed.active);
   }
   function toggleChip(id: string) {
     if (flow.busy) return;
     // 칩을 고르면 검색 결과 대신 내 맛집을 보여준다.
     if (flow.resultsVisible) flow.startAgain();
     else flow.clearSelection();
+    followed.setActive(false);
     saved.toggle(id);
   }
 
   const sheet = flow.selectedPlace ? (
     <MapSheet key="place">
-      <PlaceDetailCard flow={flow} />
+      <PlaceDetailCard flow={flow}>
+        <PlaceReviews
+          key={flow.selectedPlace.placeId}
+          ownerId={ownerId}
+          placeId={flow.selectedPlace.placeId}
+          operator={operator}
+        />
+      </PlaceDetailCard>
     </MapSheet>
   ) : savedMode ? (
     <MapSheet
@@ -90,6 +127,23 @@ export function RegistrationWorkspace({
         onHover={flow.setHoveredId}
       />
     </MapSheet>
+  ) : followedMode ? (
+    <MapSheet
+      key="followed"
+      title={
+        followed.list.isSuccess
+          ? `팔로잉 맛집 ${followed.places.length}곳`
+          : "팔로잉 맛집"
+      }
+      onClose={() => followed.setActive(false)}
+      closeLabel="팔로잉 보기 끄기"
+    >
+      <FollowedOnMapPanel
+        followed={followed}
+        onSelect={flow.selectPlace}
+        onHover={flow.setHoveredId}
+      />
+    </MapSheet>
   ) : searchMode ? (
     <MapSheet
       key="search"
@@ -97,7 +151,12 @@ export function RegistrationWorkspace({
       onClose={flow.startAgain}
       closeLabel="검색 결과 지우기"
     >
-      <SearchResults flow={flow} />
+      <SearchResults
+        flow={flow}
+        renderExtra={(place) => (
+          <PlaceSocialLine social={social?.[place.placeId]} />
+        )}
+      />
     </MapSheet>
   ) : null;
 
@@ -111,12 +170,20 @@ export function RegistrationWorkspace({
         <SelectedPlaceMap
           mode={mode}
           apiKey={mapKey}
-          showLocationMessage={!flow.submittedQuery && !savedMode}
+          showLocationMessage={
+            !flow.submittedQuery && !savedMode && !followedMode
+          }
           searchMode
           fitPoints={searchMode && !!flow.searchArea}
           selectedPlace={flow.selectedPlace}
           points={
-            savedMode ? saved.places : searchMode ? flow.search.data || [] : []
+            savedMode
+              ? saved.places
+              : followedMode
+                ? followed.places
+                : searchMode
+                  ? flow.search.data || []
+                  : []
           }
           onSelect={flow.selectPlace}
           onViewportChange={flow.setViewport}
@@ -152,11 +219,18 @@ export function RegistrationWorkspace({
           saved={saved}
           onToggle={toggleChip}
           leading={
-            <NearbyChip
-              active={nearby}
-              disabled={!flow.viewport || flow.busy || flow.search.isFetching}
-              onToggle={toggleNearby}
-            />
+            <>
+              <NearbyChip
+                active={nearby}
+                disabled={!flow.viewport || flow.busy || flow.search.isFetching}
+                onToggle={toggleNearby}
+              />
+              <FollowingChip
+                active={followedMode}
+                disabled={flow.busy || flow.search.isFetching}
+                onToggle={toggleFollowing}
+              />
+            </>
           }
         />
       </div>

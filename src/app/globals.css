@@ -3136,3 +3136,167 @@ textarea,
 .map-chip-group {
   display: contents;
 }
+
+/* 공공지도: 별점·키워드 한 줄, 리뷰, 프로필 (docs/features/public-map.md) */
+.social-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: #4e5968;
+}
+.social-star {
+  color: #f5a400;
+}
+.social-keyword {
+  color: #3182f6;
+}
+.place-reviews {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e8eb;
+}
+.review-average {
+  font-weight: 700;
+}
+.review-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.review-form {
+  display: grid;
+  gap: 12px;
+}
+.review-stars {
+  display: flex;
+  border: 0;
+}
+.review-stars label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  font-size: 28px;
+  color: #d1d6db;
+  cursor: pointer;
+}
+.review-stars label.is-on {
+  color: #f5a400;
+}
+.review-stars input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.review-stars label:has(input:focus-visible) {
+  outline: 2px solid #3182f6;
+  border-radius: 8px;
+}
+.review-text-field {
+  display: grid;
+  gap: 6px;
+}
+/* iOS가 입력할 때 화면을 확대하지 않도록 16px을 지킨다. */
+.review-text-field textarea,
+.profile-row input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d6db;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+}
+.review-list {
+  display: grid;
+  gap: 14px;
+}
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.review-head a {
+  font-weight: 700;
+}
+.review-head time {
+  font-size: 12px;
+  color: #6b7684;
+}
+.review-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.review-confirm {
+  font-size: 13px;
+}
+.review-pages {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.profile-panel {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+}
+.profile-section {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid #e5e8eb;
+  border-radius: 16px;
+  background: white;
+}
+.profile-section h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+.profile-section a:not(.button) {
+  color: #3182f6;
+}
+.profile-row {
+  display: flex;
+  gap: 8px;
+}
+.profile-row .button {
+  flex-shrink: 0;
+}
+.profile-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.profile-following {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.profile-stats {
+  display: flex;
+  gap: 28px;
+}
+.profile-stats dt {
+  font-size: 13px;
+  color: #6b7684;
+}
+.profile-stats dd {
+  font-size: 18px;
+  font-weight: 700;
+}
+.profile-places {
+  display: grid;
+  gap: 14px;
+}
+.profile-places li {
+  display: grid;
+  gap: 4px;
+}

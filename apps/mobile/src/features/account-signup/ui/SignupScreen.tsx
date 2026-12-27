@@ -2,6 +2,7 @@ import { ServicePolicyLinks } from "../../../shared/ServicePolicyLinks";
 import { useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import {
+  PUBLIC_SAVES_NOTICE,
   SIGNUP_RULES_HINT,
   createAccountApi,
   passwordConfirmationHint,
@@ -105,6 +106,7 @@ export function SignupScreen({
           hint={passwordConfirmationHint(password, confirmation)}
         />
         <Text>{SIGNUP_RULES_HINT}</Text>
+        <Text>{PUBLIC_SAVES_NOTICE}</Text>
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: acceptTerms }}
