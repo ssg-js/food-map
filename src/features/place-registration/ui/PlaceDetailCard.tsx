@@ -6,6 +6,8 @@ import {
   type Place,
   type RegistrationController,
 } from "@food-map/registration";
+import type { ReactNode } from "react";
+import { PUBLIC_SAVES_NOTICE } from "@food-map/registration";
 import { Icon } from "@/shared/ui/icon";
 import { CategoryGroups } from "./CategoryGroups";
 
@@ -73,7 +75,14 @@ function SavedCategories({ categories }: { categories: Category[] }) {
  * 기본 정보와 저장 여부를 먼저 보여주고, 저장한 곳은 카테고리를, 저장하지 않은 곳은 바로 저장할 수 있는 버튼을 둔다.
  * 카테고리 고르기는 버튼을 누른 뒤에만 펼친다.
  */
-export function PlaceDetailCard({ flow }: { flow: RegistrationController }) {
+export function PlaceDetailCard({
+  flow,
+  children,
+}: {
+  flow: RegistrationController;
+  /** 저장 상태 아래에 이어지는 내용(리뷰 등) */
+  children?: ReactNode;
+}) {
   const place = flow.selectedPlace;
   if (!place) return null;
   const saved = flow.savedRestaurant;
@@ -178,6 +187,7 @@ export function PlaceDetailCard({ flow }: { flow: RegistrationController }) {
           <p className="field-help">
             목적·음식 종류·대표 메뉴 중 하나 이상 선택해주세요.
           </p>
+          <p className="field-help">{PUBLIC_SAVES_NOTICE}</p>
           {flow.categories.isPending && (
             <div className="loading-state" role="status">
               <span className="spinner" />
@@ -236,6 +246,7 @@ export function PlaceDetailCard({ flow }: { flow: RegistrationController }) {
           </div>
         </section>
       )}
+      {children}
       {place.buildingId && <BuildingStores flow={flow} current={place} />}
     </article>
   );

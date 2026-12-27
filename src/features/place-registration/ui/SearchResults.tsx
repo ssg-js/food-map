@@ -6,6 +6,8 @@ import {
   type RegistrationController,
 } from "@food-map/registration";
 import { Icon } from "@/shared/ui/icon";
+import type { ReactNode } from "react";
+import type { Place } from "@food-map/registration";
 import { PlaceCandidateRow } from "./PlaceCandidateRow";
 
 /** 검색 결과 시트의 제목. 지명으로 찾았으면 "성수동 주변"을 앞에 붙인다. */
@@ -20,7 +22,14 @@ export function searchResultsTitle(flow: RegistrationController): string {
  * 검색 결과 목록. 지도 아래 시트(데스크톱은 왼쪽)에 들어간다.
  * 장소를 누르면 장소 카드가 열리고, 지도 핀도 같은 장소를 가리킨다.
  */
-export function SearchResults({ flow }: { flow: RegistrationController }) {
+export function SearchResults({
+  flow,
+  renderExtra,
+}: {
+  flow: RegistrationController;
+  /** 가게마다 덧붙일 내용. 다른 기능(별점·키워드)은 화면 조합 쪽에서 넘긴다. */
+  renderExtra?: (place: Place) => ReactNode;
+}) {
   return (
     <div className="search-results" aria-busy={flow.search.isFetching}>
       {flow.search.isFetching && (
@@ -67,6 +76,7 @@ export function SearchResults({ flow }: { flow: RegistrationController }) {
                 >
                   <PlaceCandidateRow
                     place={place}
+                    extra={renderExtra?.(place)}
                     selected={flow.selectedPlace?.placeId === place.placeId}
                     disabled={flow.busy}
                     onSelect={() => {

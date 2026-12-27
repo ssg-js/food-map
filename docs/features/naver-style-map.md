@@ -33,11 +33,13 @@
 8. **현재 위치 버튼은 동그란 아이콘 버튼**으로 바꾸고 오른쪽 아래에 둔다. 모바일에서 시트가 열리면 시트 위로 올라간다.
 9. **"현 지도에서 검색"이 세로로 늘어나던 문제**: 모바일 CSS의 `.map-pane > .button { bottom: 12px !important }`가 현재 위치 버튼만이 아니라 이 버튼에도 걸려, `top`과 `bottom`이 둘 다 잡히며 위아래로 늘어났다. 규칙을 현재 위치 버튼(`.map-locate-button`)에만 걸고, 이 버튼은 칩 아래 가운데의 알약 모양으로 띄운다. Expo 앱의 같은 버튼도 `left: 28%`로 치우쳐 있어 가운데 정렬로 고쳤다.
 
+**주변 음식점 칩 (2026-12-27)**: 검색어를 모를 때도 지금 지도 안의 음식점을 바로 볼 수 있게 칩 줄 맨 앞에 "주변 음식점"을 둔다. 서버가 이미 "음식점·맛집·식당"을 "범위 안 전체"로 읽으므로(`GENERIC_TERMS`) 같은 검색 API를 쓰고, 지도 중심에서 가까운 순으로 보여준다. 지도를 옮기면 "현 지도에서 검색"으로 다시 찾는다. 최근 검색어에는 남기지 않는다.
+
 # Implementation
 
 - 웹 지도 화면 조합: `src/widgets/registration/ui/RegistrationWorkspace.tsx`(지도·검색창·칩·시트·검색 페이지), `src/widgets/registration/ui/MapSheet.tsx`(접히는 결과 시트), `src/widgets/registration/ui/registration-screen.tsx`
 - 검색: `src/features/place-registration/`
-  - `ui/MapSearchBar.tsx` 지도 위 검색창, `ui/SearchPage.tsx` 검색 페이지, `ui/SearchResults.tsx` 결과 목록(예전 `PlaceRegistrationPanel`에서 분리, 패널은 삭제)
+  - `ui/MapSearchBar.tsx` 지도 위 검색창, `ui/SearchPage.tsx` 검색 페이지, `ui/NearbyChip.tsx` 주변 음식점 칩, `ui/SearchResults.tsx` 결과 목록(예전 `PlaceRegistrationPanel`에서 분리, 패널은 삭제)
   - `hooks/useSearchPage.ts` 열림 상태와 뒤로 가기 처리
   - `model/recent-searches.ts` 최근 검색어(순수 함수 `addRecentSearch` + Zustand store)
 - 칩과 내 맛집: `src/features/saved-restaurants/`

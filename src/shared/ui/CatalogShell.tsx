@@ -8,7 +8,8 @@ export function CatalogShell({
   children,
 }: {
   title: string;
-  section: ServiceSection;
+  /** 머리글 메뉴에 없는 화면(프로필 등)은 비운다. */
+  section?: ServiceSection;
   headerActions?: ReactNode;
   children: ReactNode;
 }) {

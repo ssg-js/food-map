@@ -3,6 +3,7 @@ import { ServicePolicyLinks } from "@/shared/ui/ServicePolicyLinks";
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  PUBLIC_SAVES_NOTICE,
   SIGNUP_RULES_HINT,
   createAccountApi,
   passwordConfirmationHint,
@@ -95,6 +96,7 @@ export function SignupForm() {
           maxLength={PASSWORD_MAX_LENGTH}
         />
         <p>{SIGNUP_RULES_HINT} 비밀번호를 잊으면 복구 키로만 찾을 수 있어요.</p>
+        <p>{PUBLIC_SAVES_NOTICE}</p>
         <label className="account-check">
           <input name="acceptTerms" type="checkbox" />
           서비스 이용 안내와 데이터 처리 안내에 동의해요

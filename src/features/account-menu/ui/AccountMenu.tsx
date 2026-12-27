@@ -77,10 +77,11 @@ export function AccountMenu({
           </span>
           <div>
             <strong>{username}</strong>
-            <small>내 계정의 맛집만 표시돼요.</small>
+            <small>로그인 아이디는 나만 볼 수 있어요.</small>
           </div>
         </div>
         {children && <div className="account-menu-mode">{children}</div>}
+        <a href="/profile">내 프로필·팔로잉</a>
         <a href="/account/security">계정 보안·비밀번호 변경</a>
         <a href="/terms">이용·데이터 안내</a>
         <button type="button" className="account-menu-logout" onClick={logout}>

@@ -14,7 +14,7 @@ export function AppHeader({
   active,
   actions,
 }: {
-  active: ServiceSection;
+  active?: ServiceSection;
   actions?: ReactNode;
 }) {
   return (
