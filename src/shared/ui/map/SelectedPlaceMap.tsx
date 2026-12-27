@@ -14,6 +14,7 @@ export function SelectedPlaceMap({
   apiKey,
   selectedPlace,
   points,
+  ratings,
   onSelect,
   mode = "mock",
   searchMode = false,
@@ -32,6 +33,7 @@ export function SelectedPlaceMap({
   activeId?: string | null;
   onHover?: (id: string | null) => void;
   points?: Place[];
+  ratings?: Readonly<Record<string, number | null>>;
   onSelect?: (p: Place) => void;
   mode?: "mock" | "live";
   selectedPlace?: Place | null;
@@ -163,7 +165,16 @@ export function SelectedPlaceMap({
   const mapPoints = useMemo(
     () =>
       (!searchMode && position ? [] : points)?.flatMap((p) =>
-        p.location ? [{ id: p.placeId, title: p.name, ...p.location }] : [],
+        p.location
+          ? [
+              {
+                id: p.placeId,
+                title: p.name,
+                category: p.category,
+                ...p.location,
+              },
+            ]
+          : [],
       ),
     [points, position, searchMode],
   );
@@ -194,6 +205,7 @@ export function SelectedPlaceMap({
           centerRevision={centerRevision}
           showMarker={!!(position || place?.location)}
           points={mapPoints}
+          ratings={ratings}
           onViewportChange={onViewportChange ? reportViewport : undefined}
           activeId={activeId}
           onHover={onHover}

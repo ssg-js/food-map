@@ -1,6 +1,8 @@
 import { loadNaverMaps } from "./load-naver-maps";
 import type { Marker } from "./marker";
 import type { IMapProvider } from "./map-provider";
+import { PIN_SIZE } from "./pin-groups";
+import { pinHtml, type PinView } from "./pin-view";
 import {
   fromNaverBounds,
   fromNaverLatLng,
@@ -26,6 +28,8 @@ interface MarkerEntry {
   marker: Marker;
   naverMarker: NaverMarker;
   listeners: NaverListener[];
+  /** 마지막으로 그린 아이콘. 같으면 다시 그리지 않는다(다시 그리면 커서 이벤트가 끊긴다). */
+  content: string;
 }
 
 /** 핀 여러 개를 화면에 맞출 때 가장자리 여백(px) */
@@ -38,7 +42,13 @@ export function markerIcon(
   api: NaverMapsApi,
   kind: Marker["kind"],
   active: boolean,
+  pin?: PinView,
 ): NaverMarkerIcon {
+  if (pin)
+    return {
+      content: `<div class="map-pin" data-marker-kind="place" data-active="${active}">${pinHtml(pin)}</div>`,
+      anchor: new api.Point(PIN_SIZE / 2, PIN_SIZE / 2),
+    };
   const halo = kind === "user-location-halo";
   const location = kind === "user-location";
   const size = halo ? 34 : location ? 14 : active ? 22 : 18;
@@ -77,6 +87,8 @@ export class NaverMapProvider implements IMapProvider {
     bounds_changed: new Set(),
     click: new Set(),
     marker_click: new Set(),
+    marker_over: new Set(),
+    marker_out: new Set(),
   };
 
   async initialize(
@@ -172,27 +184,37 @@ export class NaverMapProvider implements IMapProvider {
   addMarker(marker: Marker): void {
     if (!this.map || !this.api) return;
     const api = this.api;
+    const active = marker.id === this.activeId;
+    const icon = markerIcon(api, marker.kind, active, marker.pin);
     const naverMarker = new api.Marker({
       map: this.map,
       position: toNaverLatLng(api, marker.coordinate),
       title: marker.title,
-      icon: markerIcon(api, marker.kind, marker.id === this.activeId),
-      zIndex: this.zIndexOf(marker, marker.id === this.activeId),
+      icon,
+      zIndex: this.zIndexOf(marker, active),
     });
-    const listeners = [
-      api.Event.addListener(naverMarker, "click", () => {
-        if (
-          marker.kind === "user-location" ||
-          marker.kind === "user-location-halo"
-        )
-          return;
-        this.emit("marker_click", {
+    const listen = (
+      name: string,
+      event: "marker_click" | "marker_over" | "marker_out",
+    ) =>
+      api.Event.addListener(naverMarker, name, () => {
+        if (marker.kind?.startsWith("user-location")) return;
+        this.emit(event, {
           markerId: marker.id,
           coordinate: marker.coordinate,
         });
-      }),
+      });
+    const listeners = [
+      listen("click", "marker_click"),
+      listen("mouseover", "marker_over"),
+      listen("mouseout", "marker_out"),
     ];
-    this.markers.set(marker.id, { marker, naverMarker, listeners });
+    this.markers.set(marker.id, {
+      marker,
+      naverMarker,
+      listeners,
+      content: icon.content,
+    });
   }
 
   updateMarker(marker: Marker): void {
@@ -204,6 +226,7 @@ export class NaverMapProvider implements IMapProvider {
     entry.marker = marker;
     entry.naverMarker.setPosition(toNaverLatLng(this.api, marker.coordinate));
     entry.naverMarker.setTitle(marker.title ?? "");
+    this.draw(entry, marker.id === this.activeId);
   }
 
   /** 마커 하나를 강조한다. 카메라는 움직이지 않고 마커도 다시 만들지 않는다. */
@@ -213,11 +236,18 @@ export class NaverMapProvider implements IMapProvider {
     for (const [key, entry] of this.markers) {
       const active =
         key === id && !entry.marker.kind?.startsWith("user-location");
-      entry.naverMarker.setIcon?.(
-        markerIcon(this.api, entry.marker.kind, active),
-      );
-      entry.naverMarker.setZIndex?.(this.zIndexOf(entry.marker, active));
+      this.draw(entry, active);
     }
+  }
+
+  private draw(entry: MarkerEntry, active: boolean): void {
+    if (!this.api) return;
+    const { kind, pin } = entry.marker;
+    const icon = markerIcon(this.api, kind, active, pin);
+    if (icon.content === entry.content) return;
+    entry.content = icon.content;
+    entry.naverMarker.setIcon?.(icon);
+    entry.naverMarker.setZIndex?.(this.zIndexOf(entry.marker, active));
   }
 
   removeMarker(markerId: string): void {

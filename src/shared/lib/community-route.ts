@@ -1,3 +1,4 @@
+import { validViewport, type MapViewport } from "@food-map/registration";
 import type { ZodType } from "zod";
 import { readJsonRequest } from "./json-body";
 import { access } from "./personal-access";
@@ -33,6 +34,18 @@ export async function readInput<T>(
   return parsed.success
     ? { data: parsed.data }
     : { response: privateJson({ message }, { status: 400 }) };
+}
+
+/** `bounds` 쿼리(JSON 지도 범위). 없거나 형식이 틀리면 null */
+export function readBounds(request: Request): MapViewport | null {
+  try {
+    const value: unknown = JSON.parse(
+      new URL(request.url).searchParams.get("bounds") ?? "",
+    );
+    return validViewport(value) ? value : null;
+  } catch {
+    return null;
+  }
 }
 
 /** page 쿼리. 형식이 틀리면 1쪽 */

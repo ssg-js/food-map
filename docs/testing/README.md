@@ -116,6 +116,7 @@ Next 서버(3300)와 앱 웹 번들 서버(3200)를 함께 띄우고, `tests/mob
 | 화면 확대·축소 막기 (`docs/troubleshooting/2026-12-22-disable-page-zoom.md`) | - | - | `tests/product/default-location.spec.ts`(viewport·touch-action), 실기기 확인 |
 | 서비스/관리자 전환 토글·계정 메뉴, 권한 enum (`docs/features/admin-entry.md`) | `account-role.test.ts` | - | `admin-entry.spec.ts`, `frontend-readiness.spec.ts`(계정 메뉴로 로그아웃) |
 | 공공지도: 닉네임·리뷰·별점·키워드·팔로우·공개 스위치 (`docs/features/public-map.md`) | `community.test.ts`(닉네임 규칙, 버전과 README 업데이트 사항 일치) | - | `public-map.spec.ts` |
+| 지도 핀: 처음부터 보이는 맛집·이름과 별점·겹친 핀(+N) 목록·더 보기 (`docs/features/map-pins.md`) | `map-pins.test.ts`, `map-lifecycle.test.ts` | - | `map-pins.spec.ts`, `viewport-search.spec.ts`(100곳 한도·더 보기) |
 | 공개 회원가입 (`docs/features/account-signup.md`) | `account-signup.test.ts` | - | `account-signup.spec.ts`(가입·자동 로그인, 비밀번호 안내·보기 버튼), `catalog.spec.ts`(Better Auth 기본 가입 엔드포인트 404) |
 | 계정·보안·복구 | `same-origin.test.ts`, `frontend-readiness.test.ts` | - | `account-security.spec.ts`, `mobile-ui/frontend-session.spec.ts` |
 | 저장·카테고리·소유권 | `registration-api.test.ts`, `personal-query-keys.test.ts` | `api-usage.test.ts`(최신 마이그레이션 적용) | `catalog.spec.ts` |

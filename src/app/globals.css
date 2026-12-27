@@ -1807,7 +1807,7 @@ button:disabled[aria-pressed="true"] {
   gap: 4px;
   margin-top: 6px;
 }
-/* 검색 결과가 한도(30곳)에 닿았을 때 더 있을 수 있다는 안내 */
+/* 검색 결과가 한도(100곳)에 닿았을 때 더 있을 수 있다는 안내 */
 .search-capped {
   margin: 0 0 10px;
   padding: 10px 12px;
@@ -3299,4 +3299,171 @@ textarea,
 .profile-places li {
   display: grid;
   gap: 4px;
+}
+
+/* 지도 핀: 음식 아이콘·이름·별점과 겹친 수(+N). docs/features/map-pins.md */
+.map-pin,
+.search-map-pin.map-pin {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #191f28;
+  font-weight: 400;
+  cursor: pointer;
+}
+.search-map-pin.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.map-pin::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+.map-pin-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border: 2px solid #3182f6;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 5px #0004;
+  font-size: 15px;
+  line-height: 1;
+}
+/* 목록에서 가리키거나 고른 가게의 핀을 키워 찾기 쉽게 한다. */
+.map-pin[data-active="true"] {
+  transform: scale(1.2);
+}
+.search-map-pin.map-pin[data-active="true"] {
+  transform: translate(-50%, -50%) scale(1.2);
+}
+.map-pin[data-active="true"] .map-pin-icon {
+  background: #1b64da;
+  border-color: white;
+  outline: 2px solid #1b64da;
+}
+.map-pin-more {
+  position: absolute;
+  top: -7px;
+  left: 17px;
+  padding: 0 5px;
+  border: 1.5px solid white;
+  border-radius: 10px;
+  background: #1b64da;
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+}
+.map-pin-label {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  display: none;
+  max-width: 120px;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  white-space: nowrap;
+  color: #1b64da;
+  text-shadow:
+    0 0 2px white,
+    0 0 2px white,
+    0 0 3px white,
+    0 0 4px white;
+}
+.map-pin-label[data-visible="true"],
+.map-pin[data-active="true"] .map-pin-label,
+.map-pin:hover .map-pin-label {
+  display: flex;
+  gap: 3px;
+}
+.map-pin-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-pin-rating {
+  color: #b86e00;
+}
+.pin-list {
+  position: absolute;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e5e8eb;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 6px 24px #0003;
+}
+.pin-list-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  border-bottom: 1px solid #e5e8eb;
+  font-size: 13px;
+}
+.pin-list-head button {
+  width: 44px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: #6b7684;
+  cursor: pointer;
+}
+.pin-list ul {
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  list-style: none;
+}
+.pin-list li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pin-list li button:hover,
+.pin-list li button:focus-visible {
+  background: #f2f4f6;
+}
+.pin-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pin-list-rating {
+  flex: none;
+  color: #b86e00;
+  font-size: 13px;
+  font-weight: 700;
+}
+.show-more {
+  width: 100%;
+  margin-top: 12px;
 }

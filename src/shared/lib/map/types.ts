@@ -21,7 +21,9 @@ export type MapEvent =
   | "idle"
   | "bounds_changed"
   | "click"
-  | "marker_click";
+  | "marker_click"
+  | "marker_over"
+  | "marker_out";
 
 export interface MapClickEvent {
   coordinate: Coordinate;
@@ -39,6 +41,9 @@ export type MapEventPayload = {
   bounds_changed: MapBounds;
   click: MapClickEvent;
   marker_click: MarkerClickEvent;
+  /** 커서가 핀에 닿음·떠남 */
+  marker_over: MarkerClickEvent;
+  marker_out: MarkerClickEvent;
 };
 
 export type MapEventHandler<T extends MapEvent = MapEvent> = (

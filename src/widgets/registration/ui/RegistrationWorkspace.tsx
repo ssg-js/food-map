@@ -1,5 +1,12 @@
 "use client";
-import { createRegistrationApi, useRegistration } from "@food-map/registration";
+import { useMemo } from "react";
+import {
+  createRegistrationApi,
+  useRegistration,
+  type Place,
+} from "@food-map/registration";
+import { useSettledValue } from "@/shared/lib/use-settled-value";
+import { usePopularOnMap } from "@/features/popular-places";
 import { SelectedPlaceMap } from "@/shared/ui/map";
 import {
   MapSearchBar,
@@ -30,12 +37,14 @@ import {
 } from "@/features/place-reviews";
 import { MapSheet } from "./MapSheet";
 const api = createRegistrationApi();
+const NO_PLACES: Place[] = [];
 
 /**
  * 지도 화면. 네이버 지도처럼 지도를 화면 가득 깔고, 위에 검색창과 내 카테고리 칩을 띄운다.
  * - 검색창을 누르면 검색 페이지(입력칸 + 최근 검색어)가 열리고, 검색하면 결과가 시트와 지도 핀으로 나온다.
  * - 칩을 고르면 지금 지도 범위 안의 저장 맛집이 시트와 핀으로 나온다.
  * - "팔로잉"을 켜면 내가 팔로우한 사람들이 저장한 맛집이 나온다.
+ * - 아무것도 켜지 않으면 사람들이 저장했거나 리뷰를 남긴 맛집이 핀으로 보인다(시트 없음).
  * 검색 결과·내 맛집·팔로잉은 한 번에 하나만 보여준다: 하나를 켜면 나머지를 끈다.
  */
 export function RegistrationWorkspace({
@@ -50,16 +59,34 @@ export function RegistrationWorkspace({
   mapKey: string;
 }) {
   const flow = useRegistration(api, ownerId);
-  const saved = useSavedOnMap(ownerId, flow.viewport);
-  const followed = useFollowedOnMap(ownerId, flow.viewport);
+  const settledViewport = useSettledValue(flow.viewport);
+  const saved = useSavedOnMap(ownerId, settledViewport);
+  const followed = useFollowedOnMap(ownerId, settledViewport);
   const recent = useRecentSearches(ownerId);
   const searchPage = useSearchPage();
   const savedMode = saved.active;
   const followedMode = !savedMode && followed.active;
   const searchMode = !savedMode && !followedMode && flow.resultsVisible;
-  const social = usePlaceSocial(
+  const popularMode = !savedMode && !followedMode && !searchMode;
+  const popular = usePopularOnMap(ownerId, settledViewport, popularMode);
+  const shown = savedMode
+    ? saved.places
+    : followedMode
+      ? followed.places
+      : searchMode
+        ? (flow.search.data ?? NO_PLACES)
+        : popular.places;
+  const listSocial = usePlaceSocial(
     ownerId,
-    searchMode ? (flow.search.data ?? []).map((p) => p.placeId) : [],
+    popularMode ? [] : shown.map((p) => p.placeId),
+  );
+  const social = popularMode ? popular.social : listSocial;
+  const ratings = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(social ?? {}).map(([id, s]) => [id, s.rating]),
+      ),
+    [social],
   );
 
   function submitSearch(query?: string) {
@@ -176,15 +203,8 @@ export function RegistrationWorkspace({
           searchMode
           fitPoints={searchMode && !!flow.searchArea}
           selectedPlace={flow.selectedPlace}
-          points={
-            savedMode
-              ? saved.places
-              : followedMode
-                ? followed.places
-                : searchMode
-                  ? flow.search.data || []
-                  : []
-          }
+          points={shown}
+          ratings={ratings}
           onSelect={flow.selectPlace}
           onViewportChange={flow.setViewport}
           activeId={flow.hoveredId ?? flow.selectedPlace?.placeId}
@@ -205,7 +225,7 @@ export function RegistrationWorkspace({
           </div>
         )}
       </section>
-      <div className="map-top" id="map-search">
+      <div className="map-top" id="map-search" data-map-overlay>
         <MapSearchBar
           query={searchMode && !nearby ? flow.submittedQuery : ""}
           onOpen={() => {

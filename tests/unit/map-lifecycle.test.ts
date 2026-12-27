@@ -245,3 +245,40 @@ test("지도를 만들 때 정하지 않은 확대 한계는 옵션 키 자체�
     provider.destroy();
   });
 });
+
+test("가게 핀은 모양이 바뀔 때만 다시 그리고, 커서 이벤트를 마커 id로 알린다", async () => {
+  const { api, state } = fakeNaver();
+  const handlers: Record<string, () => void> = {};
+  const add = api.Event.addListener.bind(api.Event);
+  api.Event.addListener = (target, name, handler) => {
+    handlers[name] = handler;
+    return add(target, name, handler);
+  };
+  await withWindow(api, async () => {
+    const provider = new NaverMapProvider();
+    await provider.initialize({} as HTMLElement, {
+      center: { latitude: 37, longitude: 127 },
+      zoom: 16,
+    });
+    const marker = {
+      id: "a",
+      coordinate: { latitude: 37, longitude: 127 },
+      pin: { name: "정희", more: 1, labelVisible: true },
+    };
+    provider.addMarker(marker);
+    const drawn = state.markers[0].icon;
+    provider.updateMarker({ ...marker });
+    provider.highlightMarker(null);
+    // 커서가 올라간 채로 다시 그리면 목록이 깜빡인다.
+    assert.equal(state.markers[0].icon, drawn);
+    provider.highlightMarker("a");
+    assert.match(state.markers[0].icon!.content, /data-active="true"/);
+    const events: string[] = [];
+    provider.on("marker_over", (e) => events.push(`over ${e.markerId}`));
+    provider.on("marker_out", (e) => events.push(`out ${e.markerId}`));
+    handlers.mouseover();
+    handlers.mouseout();
+    assert.deepEqual(events, ["over a", "out a"]);
+    provider.destroy();
+  });
+});

@@ -118,7 +118,16 @@ export interface FollowedPlaces {
   capped: boolean;
 }
 
+export interface PopularPlaces {
+  items: { place: Place; social: PlaceSocial }[];
+  /** 지도 범위에 더 있는데 한도까지만 돌려줬는지 */
+  capped: boolean;
+}
+
 export const communityQueryKeys = {
+  // 저장하면 바로 핀이 생기도록 catalog 아래에 둔다.
+  popular: (ownerId: string, viewport: MapViewport | null) =>
+    [...personalQueryKeys.catalog(ownerId), "popular", viewport] as const,
   // 저장·카테고리가 바뀌면 catalog 전체가 무효화되므로 키워드·저장 수도 함께 새로 불러온다.
   social: (ownerId: string, ids: readonly string[]) =>
     [...personalQueryKeys.catalog(ownerId), "social", ...ids] as const,
@@ -199,6 +208,10 @@ export function createCommunityApi(
       call<SharedPlacePage>(`${user(nickname)}/restaurants?page=${page}`),
     follow: (nickname: string, on: boolean) =>
       call<PublicProfile>(`${user(nickname)}/follow`, on ? "PUT" : "DELETE"),
+    popular: (viewport: MapViewport) =>
+      call<PopularPlaces>(
+        `/api/places/popular?${new URLSearchParams({ bounds: JSON.stringify(viewport) })}`,
+      ),
     followed: (viewport: MapViewport) =>
       call<FollowedPlaces>(
         `/api/following/restaurants?${new URLSearchParams({ bounds: JSON.stringify(viewport) })}`,

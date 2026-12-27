@@ -7,7 +7,9 @@ import {
   type FollowedPlaces,
   type MapViewport,
   type MyProfile,
+  type Place,
   type PlaceSocial,
+  type PopularPlaces,
   type PublicProfile,
   type Review,
   type ReviewPage,
@@ -16,6 +18,7 @@ import {
 import { catalogSelect, storedPlace } from "./catalog";
 import { CatalogError } from "./personal-catalog";
 import { prisma } from "./prisma";
+import { recordToPlace } from "./public-data/store-index";
 
 /**
  * 공공지도 조회·변경. docs/features/public-map.md
@@ -24,6 +27,7 @@ import { prisma } from "./prisma";
 export const REVIEW_PAGE_SIZE = 10;
 const SHARED_PAGE_SIZE = 20;
 const FOLLOWED_PLACE_LIMIT = 100;
+const POPULAR_PLACE_LIMIT = 100;
 /** 여러 사람이 같은 가게를 저장했을 수 있어 가게 한도보다 넉넉히 읽는다. */
 const FOLLOWED_ROW_LIMIT = 400;
 const KEYWORDS_PER_PLACE = 8;
@@ -363,5 +367,72 @@ export async function followedPlaces(
     items: items.slice(0, FOLLOWED_PLACE_LIMIT),
     capped:
       items.length > FOLLOWED_PLACE_LIMIT || rows.length === FOLLOWED_ROW_LIMIT,
+  };
+}
+
+/**
+ * 지도를 열면 바로 보이는 맛집: 범위 안에서 공개로 저장됐거나 리뷰가 있는 가게(내 저장은 비공개여도 나에게는 보인다).
+ * 리뷰가 있는 곳 → 기록이 많은 곳 순이고, 같으면 가게 번호의 해시 순이라 한 동네에 몰리지 않는다.
+ */
+export async function popularPlaces(
+  viewerId: string,
+  bounds: MapViewport,
+): Promise<PopularPlaces> {
+  const ranked = await prisma.$queryRaw<{ id: string }[]>`
+    WITH saved AS (
+      SELECT r."storeId" AS id, COUNT(*) AS n
+      FROM "Restaurant" r JOIN "User" u ON u."id" = r."ownerId"
+      WHERE r."storeId" IS NOT NULL AND r."name" IS NOT NULL
+        AND r."latitude" BETWEEN ${bounds.south} AND ${bounds.north}
+        AND r."longitude" BETWEEN ${bounds.west} AND ${bounds.east}
+        AND ((u."role" = 'USER' AND u."publicSaves" = true) OR u."id" = ${viewerId})
+      GROUP BY r."storeId"
+    ), reviewed AS (
+      SELECT v."storeId" AS id, COUNT(*) AS n
+      FROM "Review" v JOIN "User" u ON u."id" = v."userId"
+      WHERE u."nickname" IS NOT NULL AND u."role" IN ('USER', 'OPERATOR')
+      GROUP BY v."storeId"
+    ), candidates AS (
+      SELECT id FROM saved
+      UNION
+      SELECT s."id" FROM reviewed JOIN "Store" s ON s."id" = reviewed.id
+      WHERE s."active" = true
+        AND s."latitude" BETWEEN ${bounds.south} AND ${bounds.north}
+        AND s."longitude" BETWEEN ${bounds.west} AND ${bounds.east}
+    )
+    SELECT c.id FROM candidates c
+    LEFT JOIN saved ON saved.id = c.id
+    LEFT JOIN reviewed ON reviewed.id = c.id
+    ORDER BY (reviewed.n IS NOT NULL) DESC,
+      COALESCE(reviewed.n, 0) + COALESCE(saved.n, 0) DESC, md5(c.id)
+    LIMIT ${POPULAR_PLACE_LIMIT + 1}`;
+  const ids = ranked.slice(0, POPULAR_PLACE_LIMIT).map((r) => r.id);
+  const [rows, stores, social] = await Promise.all([
+    prisma.restaurant.findMany({
+      where: {
+        storeId: { in: ids },
+        name: { not: null },
+        OR: [{ owner: publicOwner }, { ownerId: viewerId }],
+      },
+      distinct: ["storeId"],
+      orderBy: [{ storeId: "asc" }, { updatedAt: "desc" }],
+      select: catalogSelect,
+    }),
+    prisma.store.findMany({ where: { id: { in: ids }, active: true } }),
+    placeSocial(ids),
+  ]);
+  // 적재된 최신 가게 정보를 먼저 쓰고, 없으면 저장할 때 남긴 정보를 쓴다.
+  const places = new Map<string, Place>();
+  for (const row of rows) {
+    const place = storedPlace(row);
+    if (place) places.set(place.placeId, place);
+  }
+  for (const store of stores) places.set(store.id, recordToPlace(store));
+  return {
+    items: ids.flatMap((id) => {
+      const place = places.get(id);
+      return place ? [{ place, social: social[id] }] : [];
+    }),
+    capped: ranked.length > POPULAR_PLACE_LIMIT,
   };
 }

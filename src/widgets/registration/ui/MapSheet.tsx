@@ -38,6 +38,7 @@ export function MapSheet({
   return (
     <section
       ref={sheetRef}
+      data-map-overlay
       className={className}
       style={
         dragOffset === null
